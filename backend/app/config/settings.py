@@ -42,6 +42,7 @@ class Settings(BaseSettings):
     OPENROUTER_API_KEY: Optional[str] = None
     DEEPSEEK_API_KEY: Optional[str] = None
     GROK_API_KEY: Optional[str] = None
+    GROQ_API_KEY: Optional[str] = None
     MISTRAL_API_KEY: Optional[str] = None
     COHERE_API_KEY: Optional[str] = None
     OLLAMA_BASE_URL: str = "http://localhost:11434"

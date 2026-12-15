@@ -2,7 +2,18 @@ import uuid
 from datetime import datetime
 from sqlalchemy import Column, String, Integer, Float, DateTime, Text, ForeignKey, JSON, Boolean
 from sqlalchemy.orm import declarative_base, relationship
+from sqlalchemy.types import TypeDecorator
 from pgvector.sqlalchemy import Vector
+
+class VectorOrJSON(TypeDecorator):
+    """Uses pgvector Vector(1536) on PostgreSQL and JSON on SQLite."""
+    impl = JSON
+    cache_ok = True
+
+    def load_dialect_impl(self, dialect):
+        if dialect.name == "postgresql":
+            return dialect.type_descriptor(Vector(1536))
+        return dialect.type_descriptor(JSON())
 
 Base = declarative_base()
 
@@ -13,6 +24,7 @@ class User(Base):
     clerk_id = Column(String, unique=True, index=True, nullable=False)
     email = Column(String, unique=True, index=True, nullable=False)
     full_name = Column(String, nullable=True)
+    password_hash = Column(String, nullable=True)
     avatar_url = Column(String, nullable=True)
     role = Column(String, default="user")  # 'user', 'admin'
     plan = Column(String, default="free")  # 'free', 'pro', 'enterprise'
@@ -70,7 +82,7 @@ class DocumentChunk(Base):
     content = Column(Text, nullable=False)
     page_number = Column(Integer, nullable=True)       # For PDFs
     timestamp_seconds = Column(Float, nullable=True)    # For Audio/Video transcripts
-    embedding = Column(Vector(1536), nullable=True)      # OpenAI 1536-dim vector embedding
+    embedding = Column(VectorOrJSON(), nullable=True)      # OpenAI 1536-dim vector embedding
     created_at = Column(DateTime, default=datetime.utcnow)
     
     file = relationship("FileItem", back_populates="chunks")

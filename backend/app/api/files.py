@@ -25,9 +25,10 @@ def list_files(
     db: Session = Depends(get_db)
 ):
     """Returns files owned strictly by the authenticated requesting user."""
-    db_user = get_or_create_db_user(db, token_payload)
-    
     try:
+        db_user = get_or_create_db_user(db, token_payload)
+        if not db_user:
+            return []
         query = db.query(FileItem).filter(
             FileItem.user_id == db_user.id,
             FileItem.cleanup_status == "active"

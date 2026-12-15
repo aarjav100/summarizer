@@ -1,12 +1,55 @@
 from fastapi import APIRouter, HTTPException, Depends, Header
+from sqlalchemy.orm import Session
 from typing import Optional
-from app.schemas.schemas import UserResponse
-from datetime import datetime
+from app.schemas.schemas import UserResponse, SignupRequest, LoginRequest, AuthResponse
+from app.database.connection import get_db
+from app.database.models import User
+from datetime import datetime, timedelta
 from jose import jwt
+import hashlib
+import hmac
+import json
+import os
+import uuid
 import httpx
+from pathlib import Path
 from app.config.settings import settings
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
+_LOCAL_USERS_FILE = Path(__file__).resolve().parents[2] / ".local_users.json"
+
+def _load_local_users() -> dict:
+    if _LOCAL_USERS_FILE.exists():
+        try:
+            return json.loads(_LOCAL_USERS_FILE.read_text(encoding="utf-8"))
+        except Exception:
+            return {}
+    return {}
+
+def _save_local_users(users: dict) -> None:
+    _LOCAL_USERS_FILE.write_text(json.dumps(users, indent=2), encoding="utf-8")
+
+def _hash_password(password: str) -> str:
+    salt = os.urandom(16).hex()
+    dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), bytes.fromhex(salt), 100_000).hex()
+    return f"{salt}${dk}"
+
+def _verify_password(password: str, stored_hash: Optional[str]) -> bool:
+    if not stored_hash or "$" not in stored_hash:
+        return False
+    salt, expected_dk = stored_hash.split("$", 1)
+    dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), bytes.fromhex(salt), 100_000).hex()
+    return hmac.compare_digest(dk, expected_dk)
+
+def _create_access_token(user: User) -> str:
+    payload = {
+        "sub": user.clerk_id,
+        "user_id": user.id,
+        "email": user.email,
+        "name": user.full_name or user.email.split("@")[0],
+        "exp": datetime.utcnow() + timedelta(days=7),
+    }
+    return jwt.encode(payload, settings.SECRET_KEY, algorithm="HS256")
 
 # Cache JWKS key queries to optimize latency
 _jwks_cache = None
@@ -44,6 +87,14 @@ def verify_clerk_token(authorization: Optional[str] = Header(None)) -> dict:
             "email": "user@summarizer.ai",
             "name": "Alex Mercer"
         }
+
+    # Try local HS256 JWT token first
+    try:
+        local_payload = jwt.decode(token, settings.SECRET_KEY, algorithms=["HS256"])
+        if local_payload.get("sub"):
+            return local_payload
+    except Exception:
+        pass
 
     jwks = get_jwks_keys()
     
@@ -125,6 +176,107 @@ def get_or_create_db_user(db, payload: dict):
                 user = db.query(User).filter(User.email == user_email).first()
 
     return user
+
+@router.post("/signup", response_model=AuthResponse)
+def signup(payload: SignupRequest, db: Session = Depends(get_db)):
+    """Registers a new user with name, email, and password."""
+    email = payload.email.strip().lower()
+    password_hash = _hash_password(payload.password)
+
+    try:
+        existing = db.query(User).filter(User.email == email).first()
+        if existing:
+            raise HTTPException(status_code=400, detail="An account with this email already exists.")
+
+        user = User(
+            id=str(uuid.uuid4()),
+            clerk_id=f"local_{uuid.uuid4().hex[:16]}",
+            email=email,
+            full_name=payload.name.strip(),
+            password_hash=password_hash,
+            role="user",
+            plan="free",
+        )
+        db.add(user)
+        db.commit()
+        db.refresh(user)
+        token = _create_access_token(user)
+        return AuthResponse(access_token=token, user=UserResponse.model_validate(user))
+    except HTTPException:
+        raise
+    except Exception as db_err:
+        db.rollback()
+        print(f"[AUTH SIGNUP DB WARNING] {db_err}")
+        if not (settings.DEBUG or settings.ENV == "development"):
+            raise HTTPException(status_code=500, detail=f"Database error during signup: {db_err}")
+
+        local_users = _load_local_users()
+        if email in local_users:
+            raise HTTPException(status_code=400, detail="An account with this email already exists.")
+
+        now_iso = datetime.utcnow().isoformat()
+        user_data = {
+            "id": str(uuid.uuid4()),
+            "clerk_id": f"local_{uuid.uuid4().hex[:16]}",
+            "email": email,
+            "full_name": payload.name.strip(),
+            "password_hash": password_hash,
+            "avatar_url": None,
+            "role": "user",
+            "plan": "free",
+            "created_at": now_iso,
+        }
+        local_users[email] = user_data
+        _save_local_users(local_users)
+
+        user_obj = User(
+            id=user_data["id"],
+            clerk_id=user_data["clerk_id"],
+            email=user_data["email"],
+            full_name=user_data["full_name"],
+            role="user",
+            plan="free",
+            created_at=datetime.fromisoformat(now_iso),
+        )
+        token = _create_access_token(user_obj)
+        return AuthResponse(access_token=token, user=UserResponse.model_validate(user_obj))
+
+@router.post("/login", response_model=AuthResponse)
+def login(payload: LoginRequest, db: Session = Depends(get_db)):
+    """Authenticates a user with email and password."""
+    email = payload.email.strip().lower()
+
+    try:
+        user = db.query(User).filter(User.email == email).first()
+        if not user or not _verify_password(payload.password, user.password_hash):
+            raise HTTPException(status_code=401, detail="Invalid email or password.")
+
+        token = _create_access_token(user)
+        return AuthResponse(access_token=token, user=UserResponse.model_validate(user))
+    except HTTPException:
+        raise
+    except Exception as db_err:
+        db.rollback()
+        print(f"[AUTH LOGIN DB WARNING] {db_err}")
+        if not (settings.DEBUG or settings.ENV == "development"):
+            raise HTTPException(status_code=500, detail=f"Database error during login: {db_err}")
+
+        local_users = _load_local_users()
+        user_data = local_users.get(email)
+        if not user_data or not _verify_password(payload.password, user_data.get("password_hash")):
+            raise HTTPException(status_code=401, detail="Invalid email or password.")
+
+        user_obj = User(
+            id=user_data["id"],
+            clerk_id=user_data["clerk_id"],
+            email=user_data["email"],
+            full_name=user_data.get("full_name"),
+            role=user_data.get("role", "user"),
+            plan=user_data.get("plan", "free"),
+            created_at=datetime.fromisoformat(user_data["created_at"]),
+        )
+        token = _create_access_token(user_obj)
+        return AuthResponse(access_token=token, user=UserResponse.model_validate(user_obj))
 
 @router.get("/me", response_model=UserResponse)
 def get_current_user(payload: dict = Depends(verify_clerk_token)):

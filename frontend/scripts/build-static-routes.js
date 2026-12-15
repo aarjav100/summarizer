@@ -462,6 +462,32 @@ const routes = [
       </main>
       ${globalFooter}
     `
+  },
+  {
+    path: 'login',
+    title: 'Log In — SummaMind Studio',
+    description: 'Sign in to your SummaMind Studio account with your email and password.',
+    canonical: 'https://summamind.shop/login',
+    content: `
+      ${navHeader}
+      <main style="max-width:480px; margin:0 auto; padding:60px 24px; color:#EDE6D6; font-family:'IBM Plex Sans',sans-serif;">
+        <h1 style="font-family:'Playfair Display',serif; font-size:32px; color:#D4AF37; margin:0 0 12px; font-weight:normal; text-align:center;">Welcome Back</h1>
+      </main>
+      ${globalFooter}
+    `
+  },
+  {
+    path: 'sign-up',
+    title: 'Sign Up — SummaMind Studio',
+    description: 'Create your SummaMind Studio account with your name, email, and password.',
+    canonical: 'https://summamind.shop/sign-up',
+    content: `
+      ${navHeader}
+      <main style="max-width:480px; margin:0 auto; padding:60px 24px; color:#EDE6D6; font-family:'IBM Plex Sans',sans-serif;">
+        <h1 style="font-family:'Playfair Display',serif; font-size:32px; color:#D4AF37; margin:0 0 12px; font-weight:normal; text-align:center;">Create Account</h1>
+      </main>
+      ${globalFooter}
+    `
   }
 ];
 

@@ -1,5 +1,4 @@
 import React, { useState, useRef } from 'react';
-import { useAuth } from '@clerk/clerk-react';
 
 interface UploadModalProps {
   isOpen: boolean;
@@ -23,7 +22,6 @@ export const UploadModal: React.FC<UploadModalProps> = ({
   onUploadSuccess,
   projectId
 }) => {
-  const { getToken } = useAuth();
   const [activeTab, setActiveTab] = useState<'file' | 'url' | 'text'>('file');
   const [dragActive, setDragActive] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -63,14 +61,7 @@ export const UploadModal: React.FC<UploadModalProps> = ({
     e.preventDefault();
     setIsUploading(true);
 
-    let token: string | null = null;
-    try {
-      if (typeof getToken === 'function') {
-        token = await getToken();
-      }
-    } catch (err) {
-      console.warn('Could not retrieve Clerk token in UploadModal:', err);
-    }
+    const token = localStorage.getItem('auth_token');
     const authHeader = token ? `Bearer ${token}` : 'Bearer demo_user_token_9999';
 
     let type: 'pdf' | 'image' | 'video' | 'audio' | 'url' | 'text' = 'pdf';

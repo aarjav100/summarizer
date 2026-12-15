@@ -39,6 +39,11 @@ AVAILABLE_MODELS: Dict[str, LLMModelInfo] = {
         description="xAI real-time information processing",
         max_tokens=128000, input_cost_per_1k=0.002, output_cost_per_1k=0.01, supports_vision=True
     ),
+    "groq-llama-3.3-70b": LLMModelInfo(
+        id="groq-llama-3.3-70b", name="Groq Llama 3.3 70B", provider="Groq",
+        description="Ultra-fast LPU inference via Groq Cloud",
+        max_tokens=128000, input_cost_per_1k=0.00059, output_cost_per_1k=0.00079, supports_vision=False
+    ),
     "mistral-large": LLMModelInfo(
         id="mistral-large", name="Mistral Large 2", provider="Mistral",
         description="High efficiency European LLM reasoning",
@@ -62,6 +67,20 @@ AVAILABLE_MODELS: Dict[str, LLMModelInfo] = {
 }
 
 class LLMProviderService:
+    @staticmethod
+    def _call_groq(messages: List[Dict[str, str]], temperature: float, default_prompt_tokens: int) -> tuple[str, int, int]:
+        from openai import OpenAI
+        client = OpenAI(base_url="https://api.groq.com/openai/v1", api_key=settings.GROQ_API_KEY, timeout=15.0)
+        res = client.chat.completions.create(
+            model="llama-3.3-70b-versatile",
+            messages=messages,
+            temperature=temperature
+        )
+        response_text = res.choices[0].message.content or ""
+        prompt_tokens = res.usage.prompt_tokens if res.usage else default_prompt_tokens
+        completion_tokens = res.usage.completion_tokens if res.usage else max(20, len(response_text.split()) * 4 // 3)
+        return response_text, prompt_tokens, completion_tokens
+
     @staticmethod
     def get_supported_models() -> List[LLMModelInfo]:
         return list(AVAILABLE_MODELS.values())
@@ -130,6 +149,9 @@ class LLMProviderService:
                 prompt_tokens = res.usage.prompt_tokens if res.usage else prompt_tokens
                 completion_tokens = res.usage.completion_tokens if res.usage else max(20, len(response_text.split()) * 4 // 3)
 
+            elif model_info.provider == "Groq" and settings.GROQ_API_KEY:
+                response_text, prompt_tokens, completion_tokens = LLMProviderService._call_groq(messages, temperature, prompt_tokens)
+
             elif model_info.provider == "OpenRouter" and settings.OPENROUTER_API_KEY:
                 from openai import OpenAI
                 client = OpenAI(base_url="https://openrouter.ai/api/v1", api_key=settings.OPENROUTER_API_KEY, timeout=5.0)
@@ -163,13 +185,24 @@ class LLMProviderService:
                 completion_tokens = max(20, len(response_text.split()) * 4 // 3)
 
             else:
-                response_text = LLMProviderService._simulate_ai_response(prompt, system_prompt, model_info, filename)
-                completion_tokens = max(25, len(response_text.split()) * 4 // 3)
+                if settings.GROQ_API_KEY:
+                    response_text, prompt_tokens, completion_tokens = LLMProviderService._call_groq(messages, temperature, prompt_tokens)
+                else:
+                    response_text = LLMProviderService._simulate_ai_response(prompt, system_prompt, model_info, filename)
+                    completion_tokens = max(25, len(response_text.split()) * 4 // 3)
                 
         except Exception as e:
             print(f"LLM Provider API Key Exception for {model_info.provider}: {e}")
-            response_text = LLMProviderService._simulate_ai_response(prompt, system_prompt, model_info, filename)
-            completion_tokens = max(20, len(response_text.split()) * 4 // 3)
+            if settings.GROQ_API_KEY and model_info.provider != "Groq":
+                try:
+                    response_text, prompt_tokens, completion_tokens = LLMProviderService._call_groq(messages, temperature, prompt_tokens)
+                except Exception as groq_err:
+                    print(f"Groq fallback exception: {groq_err}")
+                    response_text = LLMProviderService._simulate_ai_response(prompt, system_prompt, model_info, filename)
+                    completion_tokens = max(20, len(response_text.split()) * 4 // 3)
+            else:
+                response_text = LLMProviderService._simulate_ai_response(prompt, system_prompt, model_info, filename)
+                completion_tokens = max(20, len(response_text.split()) * 4 // 3)
 
         # Check if RAG formatting is needed to support 2-zone interface cards
         is_rag_query = "answer query:" in prompt.lower() or "answer user query:" in prompt.lower()
@@ -389,6 +422,8 @@ class LLMProviderService:
         # Determine available keys in settings (prioritize valid API keys)
         # Avoid OpenAI because it has an active 429 quota block
         available_providers = []
+        if settings.GROQ_API_KEY:
+            available_providers.append("groq-llama-3.3-70b")
         if settings.GEMINI_API_KEY:
             available_providers.append("gemini-2.5-flash")
         if settings.DEEPSEEK_API_KEY:

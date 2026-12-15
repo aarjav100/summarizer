@@ -1,13 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { SEO } from './components/SEO';
 import { BrowserRouter, Routes, Route, useNavigate } from 'react-router-dom';
-import { useUser, useClerk, useAuth } from '@clerk/clerk-react';
 import { Header, UserProfile } from './components/Header';
 import { UploadModal } from './components/UploadModal';
 import { SummaryViewer } from './components/SummaryViewer';
 import { ChatInterface } from './components/ChatInterface';
 import { LandingPage } from './components/LandingPage';
 import { LoginModal } from './components/LoginModal';
+import { AuthPage } from './components/AuthPage';
 import { AboutPage } from './components/AboutPage';
 import { ContactPage } from './components/ContactPage';
 import { HelpCenterPage } from './components/HelpCenterPage';
@@ -28,7 +28,6 @@ const API_BASE_URL = getApiBaseUrl();
 
 const AppContent: React.FC = () => {
   const navigate = useNavigate();
-  const { getToken } = useAuth();
   const [models, setModels] = useState<LLMModel[]>([]);
   const [selectedModel, setSelectedModel] = useState<string>('auto-router');
   const [projects, setProjects] = useState<Project[]>([]);
@@ -41,35 +40,24 @@ const AppContent: React.FC = () => {
   const [isUploadOpen, setIsUploadOpen] = useState(false);
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
 
-  // Navigation & Authentication states
-  const { user, isLoaded: isClerkLoaded } = useUser();
-  const { signOut } = useClerk();
+  // Authentication states (Name, Email, Password)
   const [isLoginOpen, setIsLoginOpen] = useState(false);
-  const [customUser, setCustomUser] = useState<UserProfile | null>(() => {
+  const [currentUser, setCurrentUser] = useState<UserProfile | null>(() => {
     const saved = localStorage.getItem('custom_user');
     return saved ? JSON.parse(saved) : null;
   });
-  const [tempUsername, setTempUsername] = useState('');
 
-  const currentUserEmail = user?.primaryEmailAddress?.emailAddress || customUser?.email;
-  const storedUsername = currentUserEmail ? localStorage.getItem(`username_${currentUserEmail}`) : null;
-
-  const currentUser: UserProfile | null = user ? {
-    email: user.primaryEmailAddress?.emailAddress || '',
-    name: storedUsername || user.fullName || user.username || 'Active Reader',
-    initials: (storedUsername || user.firstName || user.fullName || 'SM').slice(0, 2).toUpperCase(),
-    imageUrl: user.imageUrl
-  } : customUser;
+  const handleAuthSuccess = (userProfile: UserProfile, token?: string) => {
+    setCurrentUser(userProfile);
+    localStorage.setItem('custom_user', JSON.stringify(userProfile));
+    if (token) {
+      localStorage.setItem('auth_token', token);
+    }
+    fetchFilesFromAPI();
+  };
 
   const getAuthHeaders = async (customHeaders: Record<string, string> = {}): Promise<Record<string, string>> => {
-    let token: string | null = null;
-    try {
-      if (typeof getToken === 'function') {
-        token = await getToken();
-      }
-    } catch (err) {
-      console.warn('Could not retrieve Clerk token:', err);
-    }
+    const token = localStorage.getItem('auth_token');
     const authHeader = token ? `Bearer ${token}` : 'Bearer demo_user_token_9999';
     return {
       'Authorization': authHeader,
@@ -77,18 +65,12 @@ const AppContent: React.FC = () => {
     };
   };
 
-  // Clean up URL query parameters after Clerk has successfully loaded/authenticated
   useEffect(() => {
-    if (isClerkLoaded) {
-      const params = new URLSearchParams(window.location.search);
-      const hasClerkParams = Array.from(params.keys()).some(key => key.startsWith('__clerk'));
-      if (params.get('workspace') === 'true') {
-        navigate('/workspace');
-      } else if (hasClerkParams) {
-        window.history.replaceState({}, document.title, window.location.pathname);
-      }
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('workspace') === 'true') {
+      navigate('/workspace');
     }
-  }, [isClerkLoaded, navigate]);
+  }, [navigate]);
 
   useEffect(() => {
     getAuthHeaders().then((headers) => {
@@ -460,11 +442,11 @@ const AppContent: React.FC = () => {
       {/* Header Bar */}
       <Header
         currentUser={currentUser}
-        onOpenLogin={() => setIsLoginOpen(true)}
+        onOpenLogin={() => navigate('/login')}
         onLogout={() => { 
-          signOut(); 
-          setCustomUser(null); 
+          setCurrentUser(null); 
           localStorage.removeItem('custom_user');
+          localStorage.removeItem('auth_token');
         }}
         models={models}
         selectedModel={selectedModel}
@@ -488,10 +470,18 @@ const AppContent: React.FC = () => {
             element={
               <LandingPage
                 onEnterWorkspace={() => navigate('/workspace')}
-                onOpenLogin={() => setIsLoginOpen(true)}
+                onOpenLogin={() => navigate('/login')}
                 isLoggedIn={currentUser !== null}
               />
             } 
+          />
+          <Route 
+            path="/login" 
+            element={<AuthPage mode="login" apiBaseUrl={API_BASE_URL} onAuthSuccess={handleAuthSuccess} />} 
+          />
+          <Route 
+            path="/sign-up" 
+            element={<AuthPage mode="signup" apiBaseUrl={API_BASE_URL} onAuthSuccess={handleAuthSuccess} />} 
           />
           <Route path="/workspace" element={WorkspaceView} />
           <Route path="/about" element={<AboutPage />} />
@@ -518,99 +508,9 @@ const AppContent: React.FC = () => {
       <LoginModal
         isOpen={isLoginOpen}
         onClose={() => setIsLoginOpen(false)}
-        onLoginSuccess={(userProfile) => {
-          setCustomUser(userProfile);
-          localStorage.setItem('custom_user', JSON.stringify(userProfile));
-        }}
+        apiBaseUrl={API_BASE_URL}
+        onLoginSuccess={handleAuthSuccess}
       />
-
-      {/* First-time Username Prompt Overlay */}
-      {currentUser && !storedUsername && (
-        <div 
-          className="modal-overlay"
-          style={{
-            position: 'fixed',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            background: 'rgba(0, 0, 0, 0.85)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 2000,
-            backdropFilter: 'blur(8px)'
-          }}
-        >
-          <div 
-            style={{
-              background: '#152622',
-              border: '1px solid var(--border)',
-              borderRadius: '8px',
-              padding: '40px',
-              width: '100%',
-              maxWidth: '380px',
-              textAlign: 'center',
-              boxShadow: '0 12px 48px rgba(0,0,0,0.6)',
-              color: '#EDE6D6',
-              fontFamily: "'IBM Plex Sans', sans-serif"
-            }}
-          >
-            <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: '28px', color: 'var(--gold)', marginBottom: '10px', fontWeight: 'normal' }}>
-              Archivist Registration
-            </h2>
-            <p style={{ fontSize: '13px', color: '#A8C3B8', lineHeight: '1.6', marginBottom: '24px' }}>
-              Welcome to the sanctuary. Please register your custom archivist username in the Reading Room ledger.
-            </p>
-
-            <form onSubmit={(e) => {
-              e.preventDefault();
-              if (tempUsername.trim()) {
-                localStorage.setItem(`username_${currentUser.email}`, tempUsername.trim());
-                window.location.reload();
-              }
-            }} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              <input 
-                type="text" 
-                placeholder="Choose Username..."
-                value={tempUsername}
-                onChange={(e) => setTempUsername(e.target.value)}
-                style={{
-                  width: '100%',
-                  background: '#1C2F2B',
-                  border: '1px solid var(--border)',
-                  borderRadius: '4px',
-                  padding: '12px',
-                  color: '#EDE6D6',
-                  fontSize: '14px',
-                  outline: 'none',
-                  textAlign: 'center',
-                  boxSizing: 'border-box'
-                }}
-                required
-              />
-
-              <button 
-                type="submit"
-                className="btn-primary"
-                style={{
-                  background: 'var(--gold)',
-                  color: '#152622',
-                  border: 'none',
-                  borderRadius: '4px',
-                  padding: '12px',
-                  fontSize: '14px',
-                  fontWeight: 'bold',
-                  cursor: 'pointer',
-                  transition: 'opacity 0.2s ease'
-                }}
-              >
-                Register & Enter Room
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
     </div>
   );
 };
