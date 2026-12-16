@@ -138,12 +138,27 @@ def test_single_use_auto_deletion():
     assert upload_res.status_code == 200
     file_id = upload_res.json()["id"]
 
-    # 2. Generate summary for single-use file
-    sum_res = client.post(
-        "/api/v1/summarize",
-        json={"file_id": file_id, "summary_types": ["short"]},
-        headers={"Authorization": USER_A_TOKEN}
-    )
+    # 2. Generate summary for single-use file (mock LLM so test runs offline in CI)
+    from unittest.mock import patch
+    from app.schemas.schemas import LLMUsageMetrics
+    mock_llm_result = {
+        "content": "Temporary invoice details summary.",
+        "metrics": LLMUsageMetrics(
+            model_name="mock-model",
+            provider="Groq",
+            prompt_tokens=10,
+            completion_tokens=10,
+            total_tokens=20,
+            response_time_ms=10.0,
+            estimated_cost_usd=0.0,
+        ),
+    }
+    with patch("app.services.llm.provider.LLMProviderService.generate_completion", return_value=mock_llm_result):
+        sum_res = client.post(
+            "/api/v1/summarize",
+            json={"file_id": file_id, "summary_types": ["short"]},
+            headers={"Authorization": USER_A_TOKEN}
+        )
     assert sum_res.status_code == 200
     assert len(sum_res.json()["summaries"]) > 0
 
