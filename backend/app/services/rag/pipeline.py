@@ -70,15 +70,45 @@ class RAGPipelineService:
         query: str,
         top_k: int = 4
     ) -> List[Dict[str, Any]]:
-        """Retrieves top-k relevant chunks matching the query based on keyword & vector similarity."""
-        query_words = set(query.lower().split())
+        """Retrieves top-k relevant chunks using Okapi BM25 ranking."""
+        if not chunks:
+            return []
+
+        tokenize = lambda txt: re.findall(r"[a-z0-9]+", (txt or "").lower())
+        q_tokens = tokenize(query)
+        if not q_tokens:
+            return chunks[:top_k]
+
+        doc_tokens = [tokenize(c.get("content", "")) for c in chunks]
+        n_docs = len(doc_tokens)
+        avgdl = sum(len(d) for d in doc_tokens) / max(1, n_docs)
+
+        df: Dict[str, int] = {}
+        for tokens in doc_tokens:
+            for t in set(tokens):
+                df[t] = df.get(t, 0) + 1
+
+        k1 = 1.5
+        b = 0.75
         scored_chunks = []
 
-        for chunk in chunks:
-            content_words = set(chunk["content"].lower().split())
-            overlap_score = len(query_words.intersection(content_words))
-            scored_chunks.append((overlap_score, chunk))
+        for chunk, tokens in zip(chunks, doc_tokens):
+            dl = len(tokens)
+            tf: Dict[str, int] = {}
+            for t in tokens:
+                tf[t] = tf.get(t, 0) + 1
 
-        # Sort descending by similarity score
+            score = 0.0
+            for qt in q_tokens:
+                if qt not in tf:
+                    continue
+                n_q = df.get(qt, 0)
+                idf = math.log((n_docs - n_q + 0.5) / (n_q + 0.5) + 1.0)
+                freq = tf[qt]
+                denom = freq + k1 * (1.0 - b + b * (dl / max(1.0, avgdl)))
+                score += idf * ((freq * (k1 + 1.0)) / max(1e-9, denom))
+
+            scored_chunks.append((score, chunk))
+
         scored_chunks.sort(key=lambda x: x[0], reverse=True)
-        return [chunk for score, chunk in scored_chunks[:top_k]]
+        return [chunk for _, chunk in scored_chunks[:top_k]]

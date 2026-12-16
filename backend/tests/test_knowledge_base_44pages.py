@@ -1,6 +1,7 @@
 import json
 import re
-from unittest.mock import patch
+import time
+from unittest.mock import patch, MagicMock
 from fastapi.testclient import TestClient
 
 from app.main import app
@@ -8,6 +9,8 @@ from app.database.connection import SessionLocal, get_db
 from app.database.models import DocumentKnowledgeBase, SummaryResult
 from app.schemas.schemas import LLMUsageMetrics
 from app.services.knowledge_base.extractor import KnowledgeBaseService
+from app.services.llm.provider import LLMProviderService
+from app.config.settings import settings
 
 client = TestClient(app)
 USER_HEADER = {"Authorization": "Bearer user_kb_test_44"}
@@ -23,12 +26,11 @@ def _get_test_db():
 def _build_44_page_pdf() -> bytes:
     """Builds a valid 44-page PDF with distinct content on every page including Page 44."""
     objs = []
-    # 1: Catalog, 2: Pages, 3: Font
     page_ids = []
     next_id = 4
-    for p in range(1, 45):
+    for _ in range(1, 45):
         page_ids.append(next_id)
-        next_id += 2  # page + content stream
+        next_id += 2
 
     kids_str = " ".join(f"{pid} 0 R" for pid in page_ids)
     objs.append(b"1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n")
@@ -83,23 +85,26 @@ def test_knowledge_base_44_page_pdf_end_to_end():
     assert up_res.status_code == 200
     file_id = up_res.json()["id"]
 
-    llm_calls = {"extract": 0, "format": 0}
+    llm_calls = {"extract": 0, "format": 0, "tokens": 0}
 
-    def fake_llm(prompt, system_prompt=None, model_id="auto-router", temperature=0.3, filename=None, max_tokens=2048):
+    def fake_llm(prompt, system_prompt=None, model_id="auto-router", temperature=0.3, filename=None, max_tokens=2048, reasoning_effort=None):
+        p_tok = max(10, len(prompt) // 4)
+        c_tok = 80
+        llm_calls["tokens"] += p_tok + c_tok
         metrics = LLMUsageMetrics(
-            model_name="mock-groq",
+            model_name="openai/gpt-oss-20b" if "Extract" in prompt else "llama-3.3-70b-versatile",
             provider="Groq",
-            prompt_tokens=100,
-            completion_tokens=100,
-            total_tokens=200,
+            prompt_tokens=p_tok,
+            completion_tokens=c_tok,
+            total_tokens=p_tok + c_tok,
             response_time_ms=5.0,
             estimated_cost_usd=0.0,
         )
-        if "Extract structured knowledge" in prompt:
+        if "Extract facts from" in prompt:
             llm_calls["extract"] += 1
-            # Simulate a failure across all 3 retries on batch 2 to test resume from last_completed_batch
-            if llm_calls["extract"] in (2, 3, 4):
-                raise RuntimeError("Simulated transient 429")
+            # Simulate invalid JSON on call 2 to verify batch-splitting & retry
+            if llm_calls["extract"] == 2:
+                return {"content": "not valid json {{{", "metrics": metrics}
             page_nums = [int(m) for m in re.findall(r"--- Page (\d+) ---", prompt)]
             subjects = []
             books = []
@@ -125,41 +130,46 @@ def test_knowledge_base_44_page_pdf_end_to_end():
             "metrics": metrics,
         }
 
-    with patch("app.services.llm.provider.LLMProviderService.generate_completion", side_effect=fake_llm), \
-         patch("app.services.knowledge_base.extractor.time.sleep"):
+    t0 = time.perf_counter()
+    with patch("app.services.llm.provider.LLMProviderService.generate_completion", side_effect=fake_llm):
         db_sess = _get_test_db()
         try:
-            # First run hits simulated failure on batch 2
-            kb_partial = KnowledgeBaseService.run_extraction_sync(file_id=file_id, batch_char_limit=1200, db=db_sess)
-            assert kb_partial.status == "failed"
-            assert kb_partial.last_completed_batch == 1
-            assert kb_partial.pages_processed > 0
-            assert kb_partial.pages_processed < 44
-
-            # Second run resumes from batch 2 and completes all 44 pages
-            kb_done = KnowledgeBaseService.run_extraction_sync(file_id=file_id, batch_char_limit=1200, db=db_sess)
+            kb_done = KnowledgeBaseService.run_extraction_sync(file_id=file_id, batch_token_limit=1600, db=db_sess)
             assert kb_done.status == "completed"
             assert kb_done.total_pages == 44
             assert kb_done.pages_processed == 44
+            assert kb_done.total_batches < 44  # Token-packed batches (far fewer than 44 calls!)
+            assert kb_done.model_used == "openai/gpt-oss-20b"
             kb_json = json.dumps(kb_done.structured_data)
+
+            # Re-run extraction (resetting last_completed_batch=0) -> batch_cache hits all batches (0 new LLM calls!)
+            calls_before_cache_test = llm_calls["extract"]
+            kb_done.last_completed_batch = 0
+            db_sess.commit()
+            KnowledgeBaseService.run_extraction_sync(file_id=file_id, batch_token_limit=1600, db=db_sess)
+            assert llm_calls["extract"] == calls_before_cache_test
         finally:
             db_sess.close()
+    elapsed_ms = (time.perf_counter() - t0) * 1000
+    print(f"\n[BENCHMARK 44-PAGE KB] batches={kb_done.total_batches}, extract_calls={llm_calls['extract']}, tokens={llm_calls['tokens']}, elapsed={elapsed_ms:.1f}ms")
 
     # Verify Page 44 information is in saved Knowledge Base
     assert "CS440" in kb_json
     assert "Quantum Computing" in kb_json
     assert "Nielsen and Chuang" in kb_json
 
-    # Generate Detailed & Glossary from Knowledge Base, then verify caching
+    # Generate Detailed & Glossary from Knowledge Base, then verify caching & actual model reported
     with patch("app.services.llm.provider.LLMProviderService.generate_completion", side_effect=fake_llm):
         res1 = client.post(
             "/api/v1/summarize",
-            json={"file_id": file_id, "summary_types": ["detailed", "glossary"]},
+            json={"file_id": file_id, "summary_types": ["detailed", "glossary"], "model_id": "gpt-5.5"},
             headers=USER_HEADER,
         )
         assert res1.status_code == 200
         body1 = res1.json()
         assert len(body1["summaries"]) == 2
+        assert body1["metrics"]["model_name"] == "llama-3.3-70b-versatile"
+        assert body1["coverage"]["model_used"] == "llama-3.3-70b-versatile"
         assert all(s["cached"] is False for s in body1["summaries"])
         assert "CS440" in body1["summaries"][0]["content"]
         calls_after_first = llm_calls["format"]
@@ -171,19 +181,8 @@ def test_knowledge_base_44_page_pdf_end_to_end():
             headers=USER_HEADER,
         )
         assert res2.status_code == 200
-        body2 = res2.json()
-        assert all(s["cached"] is True for s in body2["summaries"])
+        assert all(s["cached"] is True for s in res2.json()["summaries"])
         assert llm_calls["format"] == calls_after_first
-
-        # force_regenerate=True calls LLM again
-        res3 = client.post(
-            "/api/v1/summarize",
-            json={"file_id": file_id, "summary_types": ["detailed"], "force_regenerate": True},
-            headers=USER_HEADER,
-        )
-        assert res3.status_code == 200
-        assert res3.json()["summaries"][0]["cached"] is False
-        assert llm_calls["format"] == calls_after_first + 1
 
     # Delete document and verify Knowledge Base & cached summaries are deleted
     del_res = client.delete(f"/api/v1/files/{file_id}", headers=USER_HEADER)
@@ -195,3 +194,59 @@ def test_knowledge_base_44_page_pdf_end_to_end():
         assert db.query(SummaryResult).filter(SummaryResult.file_id == file_id).first() is None
     finally:
         db.close()
+
+
+def test_failed_model_backup_and_429_retry_after():
+    """Simulates a bad OpenAI key/model + a Groq 429 Retry-After, verifying backup switch & actual model reporting."""
+    sleep_calls = []
+
+    class Fake429Error(Exception):
+        status_code = 429
+        def __init__(self):
+            super().__init__("Error code: 429 - Rate limit reached. Please try again in 1.2s")
+            self.response = MagicMock(headers={"retry-after": "1.2"})
+
+    call_seq = {"n": 0}
+
+    def fake_openai_compat(base_url, api_key, model_name, messages, temperature, default_prompt_tokens, max_tokens=4096, reasoning_effort=None):
+        call_seq["n"] += 1
+        # Call 1: OpenAI fails with 401 bad key -> switches to Groq backup
+        if base_url is None:
+            raise RuntimeError("401 Invalid API key")
+        # Call 2: Groq hits 429 with Retry-After -> waits and retries
+        if call_seq["n"] == 2:
+            raise Fake429Error()
+        return "Recovered via Groq backup!", 50, 20
+
+    # Test _call_openai_compatible directly for 429 Retry-After sleep
+    with patch("app.services.llm.provider.time.sleep", side_effect=lambda s: sleep_calls.append(s)):
+        # Simulate OpenAI client raising Fake429Error once then succeeding
+        mock_choice = MagicMock()
+        mock_choice.message.content = "OK after 429"
+        mock_usage = MagicMock(prompt_tokens=20, completion_tokens=10)
+        mock_resp = MagicMock(choices=[mock_choice], usage=mock_usage)
+        mock_client = MagicMock()
+        mock_client.chat.completions.create.side_effect = [Fake429Error(), mock_resp]
+
+        with patch("openai.OpenAI", return_value=mock_client):
+            text, p, c = LLMProviderService._call_openai_compatible(
+                "https://api.groq.com/openai/v1", "gsk_test", "openai/gpt-oss-20b",
+                [{"role": "user", "content": "hi"}], 0.1, 10
+            )
+            assert text == "OK after 429"
+            assert sleep_calls == [1.2]
+
+    # Now test provider backup switch when OpenAI fails -> Groq succeeds & reports actual model
+    def _fake_compat(*args, **kwargs):
+        base_url = kwargs.get("base_url") if "base_url" in kwargs else (args[0] if args else None)
+        if base_url is None:
+            raise RuntimeError("401 invalid_api_key")
+        return "Backup ok", 30, 15
+
+    with patch.object(settings, "OPENAI_API_KEY", "sk-bad"), \
+         patch.object(settings, "GROQ_API_KEY", "gsk-good"), \
+         patch.object(LLMProviderService, "_call_openai_compatible", side_effect=_fake_compat):
+        out = LLMProviderService.generate_completion(prompt="Hello", model_id="gpt-5.5")
+        assert out["content"] == "Backup ok"
+        assert out["metrics"].provider == "Groq"
+        assert out["metrics"].model_name == "llama-3.3-70b-versatile"

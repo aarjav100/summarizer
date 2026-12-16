@@ -110,6 +110,7 @@ def generate_summary(
     # KB is completed -> check SummaryResult cache per (file_id, summary_type, version)
     summaries_out: list[SummaryItemResponse] = []
     uncached_types: list[str] = []
+    actual_model_used: str = kb.model_used or payload.model_id or "auto-router"
 
     for stype in payload.summary_types:
         if not payload.force_regenerate:
@@ -123,6 +124,8 @@ def generate_summary(
                 .first()
             )
             if cached_row:
+                if cached_row.model_name:
+                    actual_model_used = cached_row.model_name
                 title = stype.replace("_", " ").title()
                 if stype not in ("glossary", "faq", "mcq"):
                     title = title + " Summary" if "summary" not in title.lower() else title
@@ -160,6 +163,8 @@ def generate_summary(
 
         for item in generated:
             m: LLMUsageMetrics = item["metrics"]
+            if m.model_name and m.model_name != "knowledge-base":
+                actual_model_used = m.model_name
             total_prompt += m.prompt_tokens
             total_completion += m.completion_tokens
             total_cost += m.estimated_cost_usd
@@ -237,7 +242,7 @@ def generate_summary(
         file_id=fid,
         summaries=summaries_out,
         metrics=LLMUsageMetrics(
-            model_name=payload.model_id or "auto-router",
+            model_name=actual_model_used,
             provider="Knowledge Base",
             prompt_tokens=total_prompt,
             completion_tokens=total_completion,
@@ -256,7 +261,7 @@ def generate_summary(
             chunks_processed=tot_batches,
             total_chunks=tot_batches,
             next_chunk_offset=None,
-            model_used=payload.model_id or "auto-router",
+            model_used=actual_model_used,
         ),
         kb_status=kb_status_snap,
     )

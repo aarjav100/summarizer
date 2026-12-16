@@ -1,6 +1,8 @@
+import re
 import time
-from typing import Dict, Any, List, Optional
+from typing import Dict, Any, List, Optional, Tuple
 from app.config.settings import settings
+from app.config import models as model_cfg
 from app.schemas.schemas import LLMModelInfo, LLMUsageMetrics
 
 AVAILABLE_MODELS: Dict[str, LLMModelInfo] = {
@@ -10,39 +12,44 @@ AVAILABLE_MODELS: Dict[str, LLMModelInfo] = {
         max_tokens=1000000, input_cost_per_1k=0.0, output_cost_per_1k=0.0, supports_vision=True
     ),
     "gpt-5.5": LLMModelInfo(
-        id="gpt-5.5", name="GPT-5.5 Next-Gen", provider="OpenAI",
+        id="gpt-5.5", name=model_cfg.OPENAI_MODEL, provider="OpenAI",
         description="State-of-the-art reasoning and multimodal processing",
         max_tokens=128000, input_cost_per_1k=0.005, output_cost_per_1k=0.015, supports_vision=True
     ),
     "gpt-4.1": LLMModelInfo(
-        id="gpt-4.1", name="GPT-4.1 Turbo", provider="OpenAI",
+        id="gpt-4.1", name=model_cfg.OPENAI_MODEL, provider="OpenAI",
         description="High precision reasoning & structural extraction",
         max_tokens=128000, input_cost_per_1k=0.0025, output_cost_per_1k=0.0075, supports_vision=True
     ),
     "gemini-2.5-flash": LLMModelInfo(
-        id="gemini-2.5-flash", name="Gemini 2.5 Flash", provider="Google Gemini",
+        id="gemini-2.5-flash", name=model_cfg.GEMINI_MODEL, provider="Google Gemini",
         description="Ultra-fast Google multimodal processing",
         max_tokens=1000000, input_cost_per_1k=0.00035, output_cost_per_1k=0.00105, supports_vision=True
     ),
     "claude-3-5-sonnet": LLMModelInfo(
-        id="claude-3-5-sonnet", name="Claude 3.5 Sonnet", provider="Anthropic Claude",
+        id="claude-3-5-sonnet", name=model_cfg.ANTHROPIC_MODEL, provider="Anthropic Claude",
         description="Exceptional writing, detailed synthesis & analysis",
         max_tokens=200000, input_cost_per_1k=0.003, output_cost_per_1k=0.015, supports_vision=True
     ),
     "deepseek-r1": LLMModelInfo(
-        id="deepseek-r1", name="DeepSeek R1", provider="DeepSeek",
+        id="deepseek-r1", name=model_cfg.DEEPSEEK_MODEL, provider="DeepSeek",
         description="Advanced open weights reasoning model",
         max_tokens=64000, input_cost_per_1k=0.00055, output_cost_per_1k=0.00219, supports_vision=False
     ),
     "grok-2": LLMModelInfo(
-        id="grok-2", name="Grok 2", provider="Grok",
+        id="grok-2", name=model_cfg.GROK_MODEL, provider="Grok",
         description="xAI real-time information processing",
         max_tokens=128000, input_cost_per_1k=0.002, output_cost_per_1k=0.01, supports_vision=True
     ),
     "groq-llama-3.3-70b": LLMModelInfo(
-        id="groq-llama-3.3-70b", name="Groq Llama 3.3 70B", provider="Groq",
+        id="groq-llama-3.3-70b", name=model_cfg.GROQ_PRIMARY_MODEL, provider="Groq",
         description="Ultra-fast LPU inference via Groq Cloud",
         max_tokens=128000, input_cost_per_1k=0.00059, output_cost_per_1k=0.00079, supports_vision=False
+    ),
+    "groq-gpt-oss-20b": LLMModelInfo(
+        id="groq-gpt-oss-20b", name=model_cfg.GROQ_EXTRACTION_MODEL, provider="Groq",
+        description="Fast structured extraction via Groq Cloud",
+        max_tokens=128000, input_cost_per_1k=0.0001, output_cost_per_1k=0.0002, supports_vision=False
     ),
     "mistral-large": LLMModelInfo(
         id="mistral-large", name="Mistral Large 2", provider="Mistral",
@@ -68,40 +75,119 @@ AVAILABLE_MODELS: Dict[str, LLMModelInfo] = {
 
 class LLMProviderService:
     @staticmethod
+    def _extract_retry_after(err: Exception) -> Optional[float]:
+        """Reads Retry-After header or 'try again in Xs' message from a 429 error."""
+        resp = getattr(err, "response", None)
+        if resp is not None:
+            headers = getattr(resp, "headers", None) or {}
+            ra = headers.get("retry-after") or headers.get("Retry-After")
+            if ra is not None:
+                try:
+                    return max(0.5, min(30.0, float(ra)))
+                except ValueError:
+                    pass
+        m = re.search(r"try again in\s+([0-9.]+)\s*s", str(err), flags=re.IGNORECASE)
+        if m:
+            return max(0.5, min(30.0, float(m.group(1)) + 0.3))
+        return None
+
+    @staticmethod
+    def _is_non_retryable_config_error(err: Exception) -> bool:
+        """Returns True for bad API key (401/403) or retired/missing model (404/decommissioned)."""
+        msg = str(err).lower()
+        status = getattr(err, "status_code", None)
+        if status in (401, 403, 404):
+            return True
+        return any(
+            tok in msg
+            for tok in ("invalid api key", "invalid_api_key", "decommissioned", "model_not_found", "does not exist", "401", "404")
+        )
+
+    @staticmethod
+    def _call_openai_compatible(
+        base_url: Optional[str],
+        api_key: str,
+        model_name: str,
+        messages: List[Dict[str, str]],
+        temperature: float,
+        default_prompt_tokens: int,
+        max_tokens: int = 4096,
+        reasoning_effort: Optional[str] = None,
+    ) -> Tuple[str, int, int]:
+        from openai import OpenAI
+
+        kwargs: Dict[str, Any] = {"api_key": api_key.strip().strip('"').strip("'"), "timeout": 45.0}
+        if base_url:
+            kwargs["base_url"] = base_url
+        client = OpenAI(**kwargs)
+
+        create_kwargs: Dict[str, Any] = {
+            "model": model_name,
+            "messages": messages,
+            "temperature": temperature,
+            "max_tokens": max_tokens,
+        }
+        if reasoning_effort and ("gpt-oss" in model_name or "o1" in model_name or "o3" in model_name):
+            create_kwargs["reasoning_effort"] = reasoning_effort
+
+        last_err: Optional[Exception] = None
+        for attempt in range(3):
+            try:
+                res = client.chat.completions.create(**create_kwargs)
+                text = res.choices[0].message.content or ""
+                p_tok = res.usage.prompt_tokens if res.usage else default_prompt_tokens
+                c_tok = res.usage.completion_tokens if res.usage else max(20, len(text.split()) * 4 // 3)
+                return text, p_tok, c_tok
+            except Exception as err:
+                last_err = err
+                if LLMProviderService._is_non_retryable_config_error(err):
+                    raise
+                retry_after = LLMProviderService._extract_retry_after(err)
+                if retry_after is not None or "429" in str(err):
+                    wait_s = retry_after if retry_after is not None else min(15.0, 2.0 ** (attempt + 1))
+                    time.sleep(wait_s)
+                    continue
+                if attempt < 2:
+                    time.sleep(2.0 ** attempt)
+                    continue
+                raise
+        raise last_err if last_err else RuntimeError(f"Completion failed for {model_name}")
+
+    @staticmethod
     def _call_groq(
         messages: List[Dict[str, str]],
         temperature: float,
         default_prompt_tokens: int,
         max_tokens: int = 4096,
-    ) -> tuple[str, int, int]:
-        from openai import OpenAI
+        preferred_model: Optional[str] = None,
+        reasoning_effort: Optional[str] = None,
+    ) -> Tuple[str, int, int, str]:
         api_key = (settings.GROQ_API_KEY or "").strip().strip('"').strip("'")
-        client = OpenAI(base_url="https://api.groq.com/openai/v1", api_key=api_key, timeout=45.0)
+        if not api_key:
+            raise RuntimeError("GROQ_API_KEY is not configured.")
+
+        candidates = []
+        for m in (preferred_model, model_cfg.GROQ_PRIMARY_MODEL, model_cfg.GROQ_BACKUP_MODEL):
+            if m and m not in candidates:
+                candidates.append(m)
+
         last_err: Optional[Exception] = None
-        for groq_model in ("llama-3.3-70b-versatile", "openai/gpt-oss-20b", "llama-3.1-8b-instant"):
-            for attempt in range(2):
-                try:
-                    res = client.chat.completions.create(
-                        model=groq_model,
-                        messages=messages,
-                        temperature=temperature,
-                        max_tokens=max_tokens,
-                    )
-                    response_text = res.choices[0].message.content or ""
-                    prompt_tokens = res.usage.prompt_tokens if res.usage else default_prompt_tokens
-                    completion_tokens = res.usage.completion_tokens if res.usage else max(20, len(response_text.split()) * 4 // 3)
-                    return response_text, prompt_tokens, completion_tokens
-                except Exception as err:
-                    last_err = err
-                    err_str = str(err)
-                    print(f"[GROQ WARNING] {groq_model} (attempt {attempt + 1}) failed: {err_str}")
-                    if "429" in err_str and attempt == 0:
-                        import re
-                        m = re.search(r"try again in\s+([0-9.]+)s", err_str)
-                        wait_s = min(11.0, float(m.group(1)) + 0.5) if m else 4.0
-                        time.sleep(wait_s)
-                        continue
-                    break
+        for groq_model in candidates:
+            try:
+                text, p_tok, c_tok = LLMProviderService._call_openai_compatible(
+                    base_url="https://api.groq.com/openai/v1",
+                    api_key=api_key,
+                    model_name=groq_model,
+                    messages=messages,
+                    temperature=temperature,
+                    default_prompt_tokens=default_prompt_tokens,
+                    max_tokens=max_tokens,
+                    reasoning_effort=reasoning_effort,
+                )
+                return text, p_tok, c_tok, groq_model
+            except Exception as err:
+                last_err = err
+                print(f"[GROQ WARNING] {groq_model} failed: {err}")
         raise last_err if last_err else RuntimeError("Groq completion failed")
 
     @staticmethod
@@ -112,135 +198,119 @@ class LLMProviderService:
     def generate_completion(
         prompt: str,
         system_prompt: Optional[str] = None,
-        model_id: str = "gpt-4.1",
+        model_id: str = "auto-router",
         temperature: float = 0.3,
         filename: Optional[str] = None,
         max_tokens: int = 4096,
+        reasoning_effort: Optional[str] = None,
     ) -> Dict[str, Any]:
         """
-        Invokes selected LLM provider and calculates token counts, latency, and estimated cost.
-        Raises a clear RuntimeError if live LLM calls fail instead of returning a mock fallback.
+        Invokes selected LLM provider with retries, 429 retry-after handling, and backup switching.
+        Always reports the actual model and provider that produced the response.
         """
         start_time = time.time()
         if model_id == "auto-router":
             model_id = LLMProviderService._route_smart_model(prompt, filename)
-        model_info = AVAILABLE_MODELS.get(model_id, AVAILABLE_MODELS["gpt-4.1"])
+        model_info = AVAILABLE_MODELS.get(model_id, AVAILABLE_MODELS["groq-llama-3.3-70b"])
 
         prompt_tokens = max(10, len(prompt.split()) * 4 // 3)
-
         messages: List[Dict[str, str]] = []
         if system_prompt:
             messages.append({"role": "system", "content": system_prompt})
         messages.append({"role": "user", "content": prompt})
 
-        try:
-            if model_info.provider == "OpenAI" and settings.OPENAI_API_KEY:
-                from openai import OpenAI
-                client = OpenAI(api_key=settings.OPENAI_API_KEY, timeout=45.0)
-                res = client.chat.completions.create(
-                    model="gpt-4o",
-                    messages=messages,
-                    temperature=temperature,
-                    max_tokens=max_tokens,
-                )
-                response_text = res.choices[0].message.content or ""
-                prompt_tokens = res.usage.prompt_tokens if res.usage else prompt_tokens
-                completion_tokens = res.usage.completion_tokens if res.usage else max(20, len(response_text.split()) * 4 // 3)
+        actual_model = model_info.name
+        actual_provider = model_info.provider
+        response_text = ""
+        completion_tokens = 0
 
-            elif model_info.provider == "DeepSeek" and settings.DEEPSEEK_API_KEY:
-                from openai import OpenAI
-                client = OpenAI(base_url="https://api.deepseek.com", api_key=settings.DEEPSEEK_API_KEY, timeout=45.0)
-                res = client.chat.completions.create(
-                    model="deepseek-chat",
-                    messages=messages,
-                    temperature=temperature,
-                    max_tokens=max_tokens,
+        def _invoke_provider(prov_key: str) -> Tuple[str, int, int, str, str]:
+            if prov_key == "groq" and settings.GROQ_API_KEY:
+                pref = model_cfg.GROQ_EXTRACTION_MODEL if model_id == "groq-gpt-oss-20b" else None
+                t, p, c, gm = LLMProviderService._call_groq(
+                    messages, temperature, prompt_tokens, max_tokens=max_tokens,
+                    preferred_model=pref, reasoning_effort=reasoning_effort,
                 )
-                response_text = res.choices[0].message.content or ""
-                prompt_tokens = res.usage.prompt_tokens if res.usage else prompt_tokens
-                completion_tokens = res.usage.completion_tokens if res.usage else max(20, len(response_text.split()) * 4 // 3)
-
-            elif model_info.provider == "Grok" and settings.GROK_API_KEY:
-                from openai import OpenAI
-                client = OpenAI(base_url="https://api.x.ai/v1", api_key=settings.GROK_API_KEY, timeout=45.0)
-                res = client.chat.completions.create(
-                    model="grok-2-latest",
-                    messages=messages,
-                    temperature=temperature,
-                    max_tokens=max_tokens,
+                return t, p, c, gm, "Groq"
+            if prov_key == "openai" and settings.OPENAI_API_KEY:
+                t, p, c = LLMProviderService._call_openai_compatible(
+                    None, settings.OPENAI_API_KEY, model_cfg.OPENAI_MODEL,
+                    messages, temperature, prompt_tokens, max_tokens=max_tokens,
                 )
-                response_text = res.choices[0].message.content or ""
-                prompt_tokens = res.usage.prompt_tokens if res.usage else prompt_tokens
-                completion_tokens = res.usage.completion_tokens if res.usage else max(20, len(response_text.split()) * 4 // 3)
-
-            elif model_info.provider == "Groq" and settings.GROQ_API_KEY:
-                response_text, prompt_tokens, completion_tokens = LLMProviderService._call_groq(
-                    messages, temperature, prompt_tokens, max_tokens=max_tokens
+                return t, p, c, model_cfg.OPENAI_MODEL, "OpenAI"
+            if prov_key == "deepseek" and settings.DEEPSEEK_API_KEY:
+                t, p, c = LLMProviderService._call_openai_compatible(
+                    "https://api.deepseek.com", settings.DEEPSEEK_API_KEY, model_cfg.DEEPSEEK_MODEL,
+                    messages, temperature, prompt_tokens, max_tokens=max_tokens,
                 )
-
-            elif model_info.provider == "OpenRouter" and settings.OPENROUTER_API_KEY:
-                from openai import OpenAI
-                client = OpenAI(base_url="https://openrouter.ai/api/v1", api_key=settings.OPENROUTER_API_KEY, timeout=45.0)
-                target_model = "google/gemini-2.5-flash" if "gemini" in model_info.id else "meta-llama/llama-3.3-70b-instruct:free"
-                res = client.chat.completions.create(
-                    model=target_model,
-                    messages=messages,
-                    temperature=temperature,
-                    max_tokens=max_tokens,
+                return t, p, c, model_cfg.DEEPSEEK_MODEL, "DeepSeek"
+            if prov_key == "grok" and settings.GROK_API_KEY:
+                t, p, c = LLMProviderService._call_openai_compatible(
+                    "https://api.x.ai/v1", settings.GROK_API_KEY, model_cfg.GROK_MODEL,
+                    messages, temperature, prompt_tokens, max_tokens=max_tokens,
                 )
-                response_text = res.choices[0].message.content or ""
-                prompt_tokens = res.usage.prompt_tokens if res.usage else prompt_tokens
-                completion_tokens = res.usage.completion_tokens if res.usage else max(20, len(response_text.split()) * 4 // 3)
-
-            elif model_info.provider == "Google Gemini" and settings.GEMINI_API_KEY:
+                return t, p, c, model_cfg.GROK_MODEL, "Grok"
+            if prov_key == "openrouter" and settings.OPENROUTER_API_KEY:
+                target = model_cfg.OPENROUTER_GEMINI_MODEL if "gemini" in model_info.id else model_cfg.OPENROUTER_DEFAULT_MODEL
+                t, p, c = LLMProviderService._call_openai_compatible(
+                    "https://openrouter.ai/api/v1", settings.OPENROUTER_API_KEY, target,
+                    messages, temperature, prompt_tokens, max_tokens=max_tokens,
+                )
+                return t, p, c, target, "OpenRouter"
+            if prov_key == "gemini" and settings.GEMINI_API_KEY:
                 import google.generativeai as genai
                 genai.configure(api_key=settings.GEMINI_API_KEY)
-                model = genai.GenerativeModel("gemini-3.8-flash", system_instruction=system_prompt)
+                model = genai.GenerativeModel(model_cfg.GEMINI_MODEL, system_instruction=system_prompt)
                 res = model.generate_content(
                     prompt,
                     generation_config={"max_output_tokens": max_tokens, "temperature": temperature},
                     request_options={"timeout": 45.0},
                 )
-                response_text = res.text or ""
-                completion_tokens = max(20, len(response_text.split()) * 4 // 3)
-
-            elif model_info.provider == "Anthropic Claude" and settings.ANTHROPIC_API_KEY:
+                t = res.text or ""
+                return t, prompt_tokens, max(20, len(t.split()) * 4 // 3), model_cfg.GEMINI_MODEL, "Google Gemini"
+            if prov_key == "anthropic" and settings.ANTHROPIC_API_KEY:
                 import anthropic
                 client = anthropic.Anthropic(api_key=settings.ANTHROPIC_API_KEY, timeout=45.0)
                 kwargs: Dict[str, Any] = {
-                    "model": "claude-3-5-sonnet-20241022",
+                    "model": model_cfg.ANTHROPIC_MODEL,
                     "max_tokens": max_tokens,
                     "messages": [{"role": "user", "content": prompt}],
                 }
                 if system_prompt:
                     kwargs["system"] = system_prompt
                 res = client.messages.create(**kwargs)
-                response_text = res.content[0].text
-                completion_tokens = max(20, len(response_text.split()) * 4 // 3)
+                t = res.content[0].text
+                return t, prompt_tokens, max(20, len(t.split()) * 4 // 3), model_cfg.ANTHROPIC_MODEL, "Anthropic Claude"
+            raise RuntimeError(f"Provider '{prov_key}' has no API key configured.")
 
-            elif settings.GROQ_API_KEY:
-                response_text, prompt_tokens, completion_tokens = LLMProviderService._call_groq(
-                    messages, temperature, prompt_tokens, max_tokens=max_tokens
-                )
-            else:
-                raise RuntimeError(
-                    f"No valid API key configured for {model_info.provider} (and GROQ_API_KEY is not set)."
-                )
+        prov_map = {
+            "Groq": "groq",
+            "OpenAI": "openai",
+            "DeepSeek": "deepseek",
+            "Grok": "grok",
+            "OpenRouter": "openrouter",
+            "Google Gemini": "gemini",
+            "Anthropic Claude": "anthropic",
+        }
+        primary_key = prov_map.get(model_info.provider, "groq")
+        errors: List[str] = []
 
-        except Exception as e:
-            print(f"LLM Provider API Exception for {model_info.provider}: {e}")
-            if settings.GROQ_API_KEY and model_info.provider != "Groq":
+        try:
+            response_text, prompt_tokens, completion_tokens, actual_model, actual_provider = _invoke_provider(primary_key)
+        except Exception as primary_err:
+            errors.append(f"{model_info.provider}: {primary_err}")
+            succeeded = False
+            for backup_key in model_cfg.BACKUP_PROVIDERS:
+                if backup_key == primary_key:
+                    continue
                 try:
-                    response_text, prompt_tokens, completion_tokens = LLMProviderService._call_groq(
-                        messages, temperature, prompt_tokens, max_tokens=max_tokens
-                    )
-                except Exception as groq_err:
-                    print(f"Groq fallback exception: {groq_err}")
-                    raise RuntimeError(
-                        f"LLM call failed for {model_info.provider} ({e}) and Groq backup ({groq_err})."
-                    ) from groq_err
-            else:
-                raise RuntimeError(f"LLM call failed for {model_info.provider}: {e}") from e
+                    response_text, prompt_tokens, completion_tokens, actual_model, actual_provider = _invoke_provider(backup_key)
+                    succeeded = True
+                    break
+                except Exception as bk_err:
+                    errors.append(f"{backup_key}: {bk_err}")
+            if not succeeded:
+                raise RuntimeError(f"LLM call failed ({'; '.join(errors)}).") from primary_err
 
         # Check if RAG formatting is needed to support 2-zone interface cards
         is_rag_query = "answer query:" in prompt.lower() or "answer user query:" in prompt.lower()
@@ -257,8 +327,8 @@ class LLMProviderService:
         )
         
         metrics = LLMUsageMetrics(
-            model_name=model_info.name,
-            provider=model_info.provider,
+            model_name=actual_model,
+            provider=actual_provider,
             prompt_tokens=prompt_tokens,
             completion_tokens=completion_tokens,
             total_tokens=total_tokens,

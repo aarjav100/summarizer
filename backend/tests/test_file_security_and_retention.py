@@ -141,19 +141,21 @@ def test_single_use_auto_deletion():
     # 2. Generate summary for single-use file (mock LLM so test runs offline in CI)
     from unittest.mock import patch
     from app.schemas.schemas import LLMUsageMetrics
-    mock_llm_result = {
-        "content": "Temporary invoice details summary.",
-        "metrics": LLMUsageMetrics(
-            model_name="mock-model",
-            provider="Groq",
-            prompt_tokens=10,
-            completion_tokens=10,
-            total_tokens=20,
-            response_time_ms=10.0,
-            estimated_cost_usd=0.0,
-        ),
-    }
-    with patch("app.services.llm.provider.LLMProviderService.generate_completion", return_value=mock_llm_result):
+    mock_metrics = LLMUsageMetrics(
+        model_name="mock-model",
+        provider="Groq",
+        prompt_tokens=10,
+        completion_tokens=10,
+        total_tokens=20,
+        response_time_ms=10.0,
+        estimated_cost_usd=0.0,
+    )
+    def _mock_gen(prompt, **kwargs):
+        if "Extract facts from" in prompt:
+            return {"content": '{"headings":[{"title":"Invoice","page":1}]}', "metrics": mock_metrics}
+        return {"content": "Temporary invoice details summary.", "metrics": mock_metrics}
+
+    with patch("app.services.llm.provider.LLMProviderService.generate_completion", side_effect=_mock_gen):
         sum_res = client.post(
             "/api/v1/summarize",
             json={"file_id": file_id, "summary_types": ["short"]},

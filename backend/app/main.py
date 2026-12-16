@@ -33,6 +33,11 @@ async def scheduled_retention_cleanup():
 @app.on_event("startup")
 def on_startup():
     init_db()
+    try:
+        from app.services.knowledge_base.extractor import KnowledgeBaseService
+        KnowledgeBaseService.resume_incomplete_jobs()
+    except Exception as resume_err:
+        print(f"[STARTUP KB RESUME WARNING] {resume_err}")
     asyncio.create_task(scheduled_retention_cleanup())
 
 # Global Exception Handlers to guarantee CORS headers on error responses
