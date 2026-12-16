@@ -97,15 +97,29 @@ class LLMUsageMetrics(BaseModel):
 # Summary Request & Response
 class SummaryRequest(BaseModel):
     file_id: str
-    summary_types: List[str] # ['short', 'medium', 'detailed', 'bullet', 'takeaways', 'facts', 'action_items', 'faq', 'timeline', 'chapters', 'mcq', 'definitions', 'formulae']
+    summary_types: List[str] # ['short', 'medium', 'detailed', 'bullet', 'takeaways', 'glossary', 'action_items', 'faq', 'timeline', 'mcq', 'structured_json']
     model_id: Optional[str] = "gpt-4o"
     custom_prompt: Optional[str] = None
     chunk_offset: int = 0
+    force_regenerate: bool = False
+
+class KnowledgeBaseStatusResponse(BaseModel):
+    file_id: str
+    status: str
+    version: int
+    total_pages: int
+    pages_processed: int
+    last_completed_batch: int
+    total_batches: int
+    total_words: int
+    error_message: Optional[str] = None
 
 class SummaryItemResponse(BaseModel):
     summary_type: str
     title: str
     content: str
+    cached: bool = False
+    version: int = 1
 
 class DocumentCoverage(BaseModel):
     total_pages: int
@@ -125,6 +139,7 @@ class SummaryResponse(BaseModel):
     summaries: List[SummaryItemResponse]
     metrics: LLMUsageMetrics
     coverage: Optional[DocumentCoverage] = None
+    kb_status: Optional[KnowledgeBaseStatusResponse] = None
 
 # Chat & Citation Schemas
 class Citation(BaseModel):

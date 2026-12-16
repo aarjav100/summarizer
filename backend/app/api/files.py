@@ -1,9 +1,9 @@
 from fastapi import APIRouter, UploadFile, File, Form, HTTPException, Depends
 from typing import List, Optional
 from sqlalchemy.orm import Session
-from app.schemas.schemas import FileItemResponse
+from app.schemas.schemas import FileItemResponse, KnowledgeBaseStatusResponse
 from app.database.connection import get_db
-from app.database.models import FileItem, DocumentChunk
+from app.database.models import FileItem, DocumentChunk, DocumentKnowledgeBase
 from app.services.ocr.ocr_engine import OCREngineService
 from app.services.speech.speech_engine import SpeechEngineService
 from app.services.crawler.web_scraper import WebScraperService
@@ -15,6 +15,7 @@ import traceback
 
 from app.api.auth import verify_clerk_token, get_or_create_db_user
 from app.services.retention.cleanup import RetentionCleanupService
+from app.services.knowledge_base.extractor import KnowledgeBaseService
 
 router = APIRouter(prefix="/files", tags=["Files"])
 
@@ -217,6 +218,12 @@ async def upload_file(
             db.rollback()
 
         print(f"File {filename} successfully saved in Supabase database for user {db_user.id}.")
+        # Initialize Knowledge Base and enqueue background all-page extraction
+        try:
+            KnowledgeBaseService.get_or_create_kb(db, db_file)
+            KnowledgeBaseService.enqueue_extraction(file_id)
+        except Exception as kb_err:
+            print(f"Warning: Could not enqueue KB extraction for {file_id}: {kb_err}")
     except HTTPException:
         raise
     except Exception as e:
@@ -273,6 +280,70 @@ def consume_file(
         raise HTTPException(status_code=404, detail="File not found, expired, or access denied.")
 
     return {"status": "consumed_and_purged", "file_id": file_id}
+
+@router.get("/{file_id}/knowledge-base", response_model=KnowledgeBaseStatusResponse)
+def get_knowledge_base_status(
+    file_id: str,
+    token_payload: dict = Depends(verify_clerk_token),
+    db: Session = Depends(get_db)
+):
+    """Returns Knowledge Base extraction progress; auto-starts extraction for old documents."""
+    db_user = get_or_create_db_user(db, token_payload)
+    file_item = db.query(FileItem).filter(
+        FileItem.id == file_id,
+        FileItem.user_id == db_user.id,
+        FileItem.cleanup_status == "active"
+    ).first()
+    if not file_item or file_item.single_use_consumed:
+        raise HTTPException(status_code=404, detail="File not found, expired, or access denied.")
+
+    kb = KnowledgeBaseService.get_or_create_kb(db, file_item)
+    if kb.status == "pending":
+        KnowledgeBaseService.enqueue_extraction(file_item.id)
+
+    return KnowledgeBaseStatusResponse(
+        file_id=file_item.id,
+        status=kb.status,
+        version=kb.version,
+        total_pages=kb.total_pages,
+        pages_processed=kb.pages_processed,
+        last_completed_batch=kb.last_completed_batch,
+        total_batches=kb.total_batches,
+        total_words=kb.total_words,
+        error_message=kb.error_message,
+    )
+
+@router.post("/{file_id}/knowledge-base/retry", response_model=KnowledgeBaseStatusResponse)
+def retry_knowledge_base_extraction(
+    file_id: str,
+    token_payload: dict = Depends(verify_clerk_token),
+    db: Session = Depends(get_db)
+):
+    """Resumes Knowledge Base extraction from the last finished batch."""
+    db_user = get_or_create_db_user(db, token_payload)
+    file_item = db.query(FileItem).filter(
+        FileItem.id == file_id,
+        FileItem.user_id == db_user.id,
+        FileItem.cleanup_status == "active"
+    ).first()
+    if not file_item or file_item.single_use_consumed:
+        raise HTTPException(status_code=404, detail="File not found, expired, or access denied.")
+
+    kb = KnowledgeBaseService.get_or_create_kb(db, file_item)
+    if kb.status != "completed":
+        KnowledgeBaseService.enqueue_extraction(file_item.id)
+
+    return KnowledgeBaseStatusResponse(
+        file_id=file_item.id,
+        status="processing" if kb.status != "completed" else kb.status,
+        version=kb.version,
+        total_pages=kb.total_pages,
+        pages_processed=kb.pages_processed,
+        last_completed_batch=kb.last_completed_batch,
+        total_batches=kb.total_batches,
+        total_words=kb.total_words,
+        error_message=kb.error_message,
+    )
 
 @router.post("/cleanup")
 def trigger_retention_cleanup(db: Session = Depends(get_db)):

@@ -88,6 +88,7 @@ def init_db():
             # Ensure 15-day data retention columns and auth columns exist on existing databases
             with engine.begin() as conn:
                 conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS password_hash VARCHAR;"))
+                conn.execute(text("ALTER TABLE summary_results ADD COLUMN IF NOT EXISTS version INTEGER DEFAULT 1;"))
                 conn.execute(text("ALTER TABLE files ADD COLUMN IF NOT EXISTS uploaded_at TIMESTAMP WITH TIME ZONE DEFAULT NOW();"))
                 conn.execute(text("ALTER TABLE files ADD COLUMN IF NOT EXISTS expires_at TIMESTAMP WITH TIME ZONE DEFAULT NOW() + INTERVAL '15 days';"))
                 conn.execute(text("ALTER TABLE files ADD COLUMN IF NOT EXISTS cleanup_status VARCHAR DEFAULT 'active';"))

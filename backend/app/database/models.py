@@ -72,6 +72,7 @@ class FileItem(Base):
     project = relationship("Project", back_populates="files")
     chunks = relationship("DocumentChunk", back_populates="file", cascade="all, delete-orphan")
     summaries = relationship("SummaryResult", back_populates="file", cascade="all, delete-orphan")
+    knowledge_base = relationship("DocumentKnowledgeBase", back_populates="file", uselist=False, cascade="all, delete-orphan")
 
 class DocumentChunk(Base):
     __tablename__ = "document_chunks"
@@ -91,8 +92,9 @@ class SummaryResult(Base):
     __tablename__ = "summary_results"
     
     id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
-    file_id = Column(String, ForeignKey("files.id"), nullable=False)
-    summary_type = Column(String, nullable=False) # 'short', 'medium', 'detailed', 'bullet', 'takeaways', 'facts', 'action_items', 'faq', 'timeline', 'chapters', 'mcq', 'definitions', 'formulae'
+    file_id = Column(String, ForeignKey("files.id"), nullable=False, index=True)
+    summary_type = Column(String, nullable=False) # 'short', 'medium', 'detailed', 'bullet', 'takeaways', 'glossary', 'action_items', 'faq', 'timeline', 'mcq', 'structured_json', etc.
+    version = Column(Integer, default=1, nullable=False)
     content = Column(Text, nullable=False)
     model_name = Column(String, nullable=False)
     provider = Column(String, nullable=False)
@@ -103,6 +105,25 @@ class SummaryResult(Base):
     created_at = Column(DateTime, default=datetime.utcnow)
     
     file = relationship("FileItem", back_populates="summaries")
+
+class DocumentKnowledgeBase(Base):
+    __tablename__ = "document_knowledge_bases"
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    file_id = Column(String, ForeignKey("files.id"), unique=True, index=True, nullable=False)
+    status = Column(String, default="pending", nullable=False)  # 'pending', 'processing', 'completed', 'failed'
+    version = Column(Integer, default=1, nullable=False)
+    total_pages = Column(Integer, default=0, nullable=False)
+    pages_processed = Column(Integer, default=0, nullable=False)
+    last_completed_batch = Column(Integer, default=0, nullable=False)
+    total_batches = Column(Integer, default=0, nullable=False)
+    total_words = Column(Integer, default=0, nullable=False)
+    error_message = Column(Text, nullable=True)
+    structured_data = Column(JSON, nullable=False, default=dict)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    file = relationship("FileItem", back_populates="knowledge_base")
 
 class ChatSession(Base):
     __tablename__ = "chat_sessions"

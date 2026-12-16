@@ -1,15 +1,17 @@
 import React, { useState, useEffect } from 'react';
-import { SummaryItem, DocumentCoverage } from '../types';
+import { SummaryItem, DocumentCoverage, KnowledgeBaseStatus } from '../types';
 import { MarkdownRenderer } from './MarkdownRenderer';
 import { Copy, Check, Download, RefreshCw, AlertCircle, ChevronDown, Sparkles } from 'lucide-react';
 
 interface SummaryViewerProps {
   summaries: SummaryItem[];
   coverage?: DocumentCoverage | null;
+  kbStatus?: KnowledgeBaseStatus | null;
+  onRetryKB?: () => void;
   selectedModel: string;
   isLoading: boolean;
   error?: string | null;
-  onGenerateNewTypes: (types: string[]) => void;
+  onGenerateNewTypes: (types: string[], forceRegenerate?: boolean) => void;
   activeFileName?: string;
   isDark?: boolean;
 }
@@ -32,6 +34,7 @@ const PRIMARY_FORMATS = [
 ];
 
 const MORE_FORMATS = [
+  { id: 'glossary', label: 'Glossary' },
   { id: 'extracted_details', label: 'Extracted Details' },
   { id: 'action_items', label: 'Action Items' },
   { id: 'faq', label: 'Generated FAQ' },
@@ -89,6 +92,8 @@ function parseMCQ(content: string): MCQQuestion[] {
 export const SummaryViewer: React.FC<SummaryViewerProps> = ({
   summaries,
   coverage,
+  kbStatus,
+  onRetryKB,
   selectedModel,
   isLoading,
   error,
@@ -111,10 +116,6 @@ export const SummaryViewer: React.FC<SummaryViewerProps> = ({
   const handleSelectTab = (id: string) => {
     setActiveTabId(id);
     setIsMoreOpen(false);
-    const exists = summaries.some((s) => s.summary_type === id);
-    if (!exists && activeFileName && !isLoading) {
-      onGenerateNewTypes([id]);
-    }
   };
 
   const handleCopy = async () => {
@@ -412,9 +413,9 @@ export const SummaryViewer: React.FC<SummaryViewerProps> = ({
 
           <button
             type="button"
-            onClick={() => onGenerateNewTypes([activeTabId])}
+            onClick={() => onGenerateNewTypes([activeTabId], Boolean(activeSummary))}
             disabled={!activeFileName || isLoading}
-            title="Regenerate this summary"
+            title={activeSummary ? 'Regenerate this summary with AI' : 'Generate this summary'}
             style={{
               display: 'flex',
               alignItems: 'center',
@@ -431,7 +432,7 @@ export const SummaryViewer: React.FC<SummaryViewerProps> = ({
             }}
           >
             <RefreshCw size={14} />
-            <span>Regenerate</span>
+            <span>{activeSummary ? 'Regenerate' : 'Generate'}</span>
           </button>
         </div>
       </div>
@@ -484,6 +485,80 @@ export const SummaryViewer: React.FC<SummaryViewerProps> = ({
 
       {/* Main Reading Area */}
       <div style={{ padding: '24px 28px', flex: 1, overflowY: 'auto' }}>
+        {kbStatus && (kbStatus.status === 'pending' || kbStatus.status === 'processing') && (
+          <div
+            style={{
+              padding: '14px 16px',
+              borderRadius: '10px',
+              background: isDark ? 'rgba(79, 70, 229, 0.16)' : '#EEF2FF',
+              border: `1px solid ${isDark ? 'rgba(99, 102, 241, 0.35)' : '#C7D2FE'}`,
+              color: isDark ? '#C7D2FE' : '#312E81',
+              fontSize: '13.5px',
+              marginBottom: '18px',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', fontWeight: 600 }}>
+              <span>
+                Building Knowledge Base: Processing {kbStatus.pages_processed}/{kbStatus.total_pages || '?'} pages
+              </span>
+              <span style={{ fontSize: '12px' }}>
+                Batch {kbStatus.last_completed_batch}/{kbStatus.total_batches || '?'}
+              </span>
+            </div>
+            <div style={{ width: '100%', height: '6px', borderRadius: '999px', background: isDark ? '#1E293B' : '#E0E7FF', overflow: 'hidden' }}>
+              <div
+                style={{
+                  width: `${kbStatus.total_pages ? Math.round((kbStatus.pages_processed / kbStatus.total_pages) * 100) : 10}%`,
+                  height: '100%',
+                  background: accent,
+                  transition: 'width 0.3s ease',
+                }}
+              />
+            </div>
+          </div>
+        )}
+
+        {kbStatus && kbStatus.status === 'failed' && (
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '12px',
+              padding: '12px 16px',
+              borderRadius: '10px',
+              background: isDark ? 'rgba(245, 158, 11, 0.14)' : '#FFFBEB',
+              border: `1px solid ${isDark ? 'rgba(245, 158, 11, 0.35)' : '#FDE68A'}`,
+              color: isDark ? '#FCD34D' : '#92400E',
+              fontSize: '13px',
+              marginBottom: '18px',
+            }}
+          >
+            <span>
+              Knowledge Base paused at {kbStatus.pages_processed}/{kbStatus.total_pages} pages ({kbStatus.error_message || 'rate limit'}).
+            </span>
+            {onRetryKB && (
+              <button
+                type="button"
+                onClick={onRetryKB}
+                style={{
+                  padding: '6px 12px',
+                  borderRadius: '6px',
+                  border: 'none',
+                  background: '#D97706',
+                  color: '#FFFFFF',
+                  fontSize: '12px',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  flexShrink: 0,
+                }}
+              >
+                Resume
+              </button>
+            )}
+          </div>
+        )}
+
         {error && (
           <div
             style={{

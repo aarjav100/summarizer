@@ -14,7 +14,7 @@ import { PrivacyPolicyPage } from './components/PrivacyPolicyPage';
 import { TermsPage } from './components/TermsPage';
 import { CookiePolicyPage } from './components/CookiePolicyPage';
 import { Footer } from './components/Footer';
-import { LLMModel, Project, FileItem, SummaryItem, ChatMessage, DocumentCoverage } from './types';
+import { LLMModel, Project, FileItem, SummaryItem, ChatMessage, DocumentCoverage, KnowledgeBaseStatus } from './types';
 
 const getApiBaseUrl = () => {
   if (typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
@@ -38,6 +38,7 @@ const AppContent: React.FC = () => {
   
   const [summaries, setSummaries] = useState<SummaryItem[]>([]);
   const [summaryCoverage, setSummaryCoverage] = useState<DocumentCoverage | null>(null);
+  const [kbStatus, setKbStatus] = useState<KnowledgeBaseStatus | null>(null);
   const [isLoadingSummary, setIsLoadingSummary] = useState(false);
   const [summaryError, setSummaryError] = useState<string | null>(null);
   const [isUploadOpen, setIsUploadOpen] = useState(false);
@@ -118,7 +119,6 @@ const AppContent: React.FC = () => {
           setFiles(data);
           setSelectedFile((prev) => {
             if (!prev) {
-              loadSummaryForFile(data[0].id, 'auto-router');
               return data[0];
             }
             const stillExists = data.find((f: FileItem) => f.id === prev.id);
@@ -135,15 +135,65 @@ const AppContent: React.FC = () => {
         ];
         setFiles(defaultFiles);
         setSelectedFile(defaultFiles[0]);
-        loadSummaryForFile(defaultFiles[0].id, 'auto-router');
       });
+  };
+
+  const pollKnowledgeBase = async (fileId: string, onComplete?: () => void) => {
+    const headers = await getAuthHeaders();
+    const checkOnce = async (): Promise<KnowledgeBaseStatus | null> => {
+      try {
+        const res = await fetch(`${API_BASE_URL}/api/v1/files/${fileId}/knowledge-base`, { headers });
+        if (!res.ok) return null;
+        const st: KnowledgeBaseStatus = await res.json();
+        setKbStatus(st);
+        return st;
+      } catch {
+        return null;
+      }
+    };
+
+    const initial = await checkOnce();
+    if (!initial) return;
+    if (initial.status === 'completed') {
+      if (onComplete) onComplete();
+      return;
+    }
+    if (initial.status === 'failed') return;
+
+    const timer = setInterval(async () => {
+      const st = await checkOnce();
+      if (!st || st.status === 'completed' || st.status === 'failed') {
+        clearInterval(timer);
+        if (st?.status === 'completed' && onComplete) {
+          onComplete();
+        }
+      }
+    }, 2500);
+  };
+
+  useEffect(() => {
+    if (selectedFile?.id && !selectedFile.id.startsWith('file-10')) {
+      pollKnowledgeBase(selectedFile.id);
+    } else {
+      setKbStatus(null);
+    }
+  }, [selectedFile?.id]);
+
+  const handleRetryKB = async (fileId: string) => {
+    const headers = await getAuthHeaders();
+    await fetch(`${API_BASE_URL}/api/v1/files/${fileId}/knowledge-base/retry`, {
+      method: 'POST',
+      headers,
+    });
+    pollKnowledgeBase(fileId);
   };
 
   const loadSummaryForFile = async (
     fileId: string,
     modelId: string,
     customTypes: string[] = ['medium'],
-    replaceAll: boolean = customTypes.length > 1
+    replaceAll: boolean = customTypes.length > 1,
+    forceRegenerate: boolean = false
   ) => {
     setIsLoadingSummary(true);
     setSummaryError(null);
@@ -153,51 +203,38 @@ const AppContent: React.FC = () => {
     }
     try {
       const headers = await getAuthHeaders({ 'Content-Type': 'application/json' });
-      let chunkOffset: number | null | undefined = 0;
-      let pass = 0;
-      const maxPasses = 8;
-
-      while (chunkOffset !== null && chunkOffset !== undefined && pass < maxPasses) {
-        const res = await fetch(`${API_BASE_URL}/api/v1/summarize`, {
-          method: 'POST',
-          headers,
-          body: JSON.stringify({
-            file_id: fileId,
-            summary_types: customTypes,
-            model_id: modelId,
-            chunk_offset: chunkOffset,
-          })
+      const res = await fetch(`${API_BASE_URL}/api/v1/summarize`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          file_id: fileId,
+          summary_types: customTypes,
+          model_id: modelId,
+          force_regenerate: forceRegenerate,
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data?.detail || `Server returned ${res.status}`);
+      }
+      if (data.kb_status) {
+        setKbStatus(data.kb_status);
+        if (data.kb_status.status === 'pending' || data.kb_status.status === 'processing') {
+          pollKnowledgeBase(fileId, () => loadSummaryForFile(fileId, modelId, customTypes, replaceAll, forceRegenerate));
+          return;
+        }
+      }
+      if (data.coverage) {
+        setSummaryCoverage(data.coverage);
+      }
+      if (Array.isArray(data.summaries)) {
+        setSummaries((prev) => {
+          if (replaceAll) return data.summaries;
+          const map = new Map<string, SummaryItem>();
+          prev.forEach((s) => map.set(s.summary_type, s));
+          data.summaries.forEach((s: SummaryItem) => map.set(s.summary_type, s));
+          return Array.from(map.values());
         });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          throw new Error(data?.detail || `Server returned ${res.status}`);
-        }
-        if (data.coverage) {
-          setSummaryCoverage(data.coverage);
-        }
-        if (Array.isArray(data.summaries)) {
-          const isContinuation = pass > 0;
-          setSummaries((prev) => {
-            if (replaceAll && !isContinuation) return data.summaries;
-            const map = new Map<string, SummaryItem>();
-            prev.forEach((s) => map.set(s.summary_type, s));
-            data.summaries.forEach((s: SummaryItem) => {
-              const existing = map.get(s.summary_type);
-              if (isContinuation && existing) {
-                map.set(s.summary_type, {
-                  ...s,
-                  content: `${existing.content}\n\n---\n\n${s.content}`,
-                });
-              } else {
-                map.set(s.summary_type, s);
-              }
-            });
-            return Array.from(map.values());
-          });
-        }
-        setIsLoadingSummary(false);
-        chunkOffset = data.coverage?.next_chunk_offset ?? null;
-        pass += 1;
       }
     } catch (err: any) {
       setSummaryError(err?.message || 'Unable to generate summary. Please check your connection or API keys.');
@@ -251,7 +288,9 @@ const AppContent: React.FC = () => {
   const handleUploadSuccess = (newFile: FileItem) => {
     setFiles((prev) => [newFile, ...prev]);
     setSelectedFile(newFile);
-    loadSummaryForFile(newFile.id, selectedModel);
+    setSummaries([]);
+    setSummaryCoverage(null);
+    setSummaryError(null);
     setTimeout(() => fetchFilesFromAPI(), 1000);
   };
 
@@ -274,21 +313,24 @@ const AppContent: React.FC = () => {
         selectedModel={selectedModel}
         onSelectModel={(modelId) => {
           setSelectedModel(modelId);
-          if (selectedFile) loadSummaryForFile(selectedFile.id, modelId);
         }}
         files={files}
         selectedFile={selectedFile}
         onSelectFile={(f) => {
           setSelectedFile(f);
-          loadSummaryForFile(f.id, selectedModel);
+          setSummaries([]);
+          setSummaryCoverage(null);
+          setSummaryError(null);
         }}
         onOpenUpload={() => setIsUploadOpen(true)}
         summaries={summaries}
         summaryCoverage={summaryCoverage}
+        kbStatus={kbStatus}
+        onRetryKB={() => selectedFile && handleRetryKB(selectedFile.id)}
         isLoadingSummary={isLoadingSummary}
         summaryError={summaryError}
-        onGenerateNewTypes={(types) => {
-          if (selectedFile) loadSummaryForFile(selectedFile.id, selectedModel, types, false);
+        onGenerateNewTypes={(types, forceRegenerate) => {
+          if (selectedFile) loadSummaryForFile(selectedFile.id, selectedModel, types, false, forceRegenerate);
         }}
         chatMessages={chatMessages}
         isLoadingChat={isLoadingChat}
@@ -336,13 +378,14 @@ const AppContent: React.FC = () => {
         selectedModel={selectedModel}
         onSelectModel={(modelId) => {
           setSelectedModel(modelId);
-          if (selectedFile) loadSummaryForFile(selectedFile.id, modelId);
         }}
         files={files}
         selectedFile={selectedFile}
         onSelectFile={(f) => {
           setSelectedFile(f);
-          loadSummaryForFile(f.id, selectedModel);
+          setSummaries([]);
+          setSummaryCoverage(null);
+          setSummaryError(null);
         }}
         onOpenUpload={() => setIsUploadOpen(true)}
       />

@@ -33,6 +33,20 @@ export interface SummaryItem {
   summary_type: string;
   title: string;
   content: string;
+  cached?: boolean;
+  version?: number;
+}
+
+export interface KnowledgeBaseStatus {
+  file_id: string;
+  status: 'pending' | 'processing' | 'completed' | 'failed';
+  version: number;
+  total_pages: number;
+  pages_processed: number;
+  last_completed_batch: number;
+  total_batches: number;
+  total_words: number;
+  error_message?: string | null;
 }
 
 export interface LLMUsageMetrics {
@@ -64,6 +78,7 @@ export interface SummaryResponse {
   summaries: SummaryItem[];
   metrics: LLMUsageMetrics;
   coverage?: DocumentCoverage;
+  kb_status?: KnowledgeBaseStatus;
 }
 
 export interface Citation {

@@ -75,6 +75,13 @@ class SummaryGeneratorService:
             "Content: {extracted_text}\n\n"
             "Output only the FAQ list, nothing else."
         ),
+        "glossary": (
+            "Create a structured Glossary of key terms, definitions, acronyms, and course codes from the following document data. "
+            "Include page citations for every entry. Present it with a clean Markdown table (`| Term | Definition | Page |`) or clear bold definitions.\n\n"
+            "Document: {file_name}\n"
+            "Content:\n{extracted_text}\n\n"
+            "Output only the Glossary, nothing else."
+        ),
         "timeline": (
             "Extract a chronological timeline or chapter breakdown from the following document. If the document has explicit dates/events, list them in order. If it has sections/chapters instead of dates, list them in their logical sequence.\n\n"
             "Format each entry as:\n"
@@ -153,6 +160,7 @@ class SummaryGeneratorService:
         "detailed": 4096,
         "bullet": 2048,
         "takeaways": 1500,
+        "glossary": 2500,
         "extracted_details": 3000,
         "action_items": 1500,
         "faq": 2500,
@@ -160,6 +168,30 @@ class SummaryGeneratorService:
         "mcq": 2500,
         "structured_json": 3500,
         "html_website": 3000,
+    }
+
+    KB_FORMAT_FIELDS = {
+        "short": ("headings", "subjects", "key_points"),
+        "medium": ("headings", "subjects", "course_codes", "credits", "units", "marking_scheme", "books", "key_points"),
+        "detailed": (
+            "headings", "subjects", "course_codes", "credits", "units", "topics",
+            "tables", "marking_scheme", "books", "definitions", "key_points", "dates", "numbers", "action_items",
+        ),
+        "bullet": ("headings", "key_points", "topics", "units"),
+        "takeaways": ("headings", "key_points", "marking_scheme", "action_items"),
+        "glossary": ("definitions", "course_codes", "subjects", "topics"),
+        "faq": ("headings", "definitions", "key_points", "marking_scheme", "books"),
+        "timeline": ("dates", "headings", "units", "action_items"),
+        "mcq": ("definitions", "key_points", "subjects", "units", "marking_scheme", "numbers"),
+        "action_items": ("action_items", "marking_scheme", "units", "books"),
+        "extracted_details": (
+            "headings", "subjects", "course_codes", "credits", "units", "topics",
+            "tables", "marking_scheme", "books", "definitions", "key_points", "dates", "numbers", "action_items",
+        ),
+        "structured_json": (
+            "headings", "subjects", "course_codes", "credits", "units", "topics",
+            "tables", "marking_scheme", "books", "definitions", "key_points", "dates", "numbers", "action_items",
+        ),
     }
 
     @staticmethod
@@ -369,3 +401,85 @@ class SummaryGeneratorService:
             metrics=combined_metrics,
             coverage=coverage,
         )
+
+    @staticmethod
+    def _select_kb_subset(kb_data: Dict[str, Any], stype: str) -> str:
+        """Selects only the Knowledge Base fields needed by the requested format."""
+        import json
+        fields = SummaryGeneratorService.KB_FORMAT_FIELDS.get(
+            stype, ("headings", "key_points", "definitions", "subjects", "units", "tables")
+        )
+        subset: Dict[str, Any] = {}
+        for f in fields:
+            val = kb_data.get(f)
+            if val:
+                subset[f] = val
+        if not subset:
+            subset = {k: v for k, v in kb_data.items() if v}
+        return json.dumps(subset, ensure_ascii=False, indent=2)
+
+    @staticmethod
+    def generate_from_knowledge_base(
+        kb_data: Dict[str, Any],
+        total_pages: int,
+        total_words: int,
+        requested_types: List[str],
+        model_id: str = "auto-router",
+        filename: Optional[str] = None,
+        file_id: str = "file-demo-id",
+        kb_version: int = 1,
+    ) -> List[Dict[str, Any]]:
+        """Generates requested summary formats from the saved structured Knowledge Base."""
+        import json as _json
+
+        results: List[Dict[str, Any]] = []
+        for stype in requested_types:
+            if stype == "structured_json":
+                content = f"```json\n{_json.dumps(kb_data, ensure_ascii=False, indent=2)}\n```"
+                results.append({
+                    "summary_type": stype,
+                    "title": "Structured JSON",
+                    "content": content,
+                    "metrics": LLMUsageMetrics(
+                        model_name="knowledge-base",
+                        provider="Knowledge Base",
+                        prompt_tokens=0,
+                        completion_tokens=0,
+                        total_tokens=0,
+                        response_time_ms=0.0,
+                        estimated_cost_usd=0.0,
+                    ),
+                    "version": kb_version,
+                })
+                continue
+
+            kb_text = SummaryGeneratorService._select_kb_subset(kb_data, stype)
+            # Keep detailed covering every section: if serialized KB > 9000 chars, compact JSON
+            if len(kb_text) > 9000:
+                compact = {k: v for k, v in _json.loads(kb_text).items() if v}
+                kb_text = _json.dumps(compact, ensure_ascii=False, separators=(",", ":"))
+
+            instruction = SummaryGeneratorService.SUMMARY_PROMPTS.get(stype, "Summarize the following Knowledge Base effectively.")
+            prompt = instruction.format(
+                file_name=filename or "source",
+                extracted_text=kb_text[:12000],
+            )
+            max_tok = SummaryGeneratorService.MAX_TOKENS_BY_TYPE.get(stype, 2500)
+            res = LLMProviderService.generate_completion(
+                prompt=prompt,
+                system_prompt=EXPERT_SUMMARIZER_SYSTEM_PROMPT,
+                model_id=model_id,
+                filename=filename,
+                max_tokens=max_tok,
+            )
+            title = stype.replace("_", " ").title()
+            if stype not in ("glossary", "faq", "mcq"):
+                title = title + " Summary" if "summary" not in title.lower() else title
+            results.append({
+                "summary_type": stype,
+                "title": title,
+                "content": res["content"],
+                "metrics": res["metrics"],
+                "version": kb_version,
+            })
+        return results

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { FileItem, LLMModel, SummaryItem, ChatMessage, DocumentCoverage } from '../types';
+import { FileItem, LLMModel, SummaryItem, ChatMessage, DocumentCoverage, KnowledgeBaseStatus } from '../types';
 import { UserProfile } from './Header';
 import { SummaryViewer } from './SummaryViewer';
 import { ChatInterface } from './ChatInterface';
@@ -30,9 +30,11 @@ interface WorkspacePageProps {
   onOpenUpload: () => void;
   summaries: SummaryItem[];
   summaryCoverage?: DocumentCoverage | null;
+  kbStatus?: KnowledgeBaseStatus | null;
+  onRetryKB?: () => void;
   isLoadingSummary: boolean;
   summaryError: string | null;
-  onGenerateNewTypes: (types: string[]) => void;
+  onGenerateNewTypes: (types: string[], forceRegenerate?: boolean) => void;
   chatMessages: ChatMessage[];
   isLoadingChat: boolean;
   onSendMessage: (text: string, useFullContext: boolean, useFileContext: boolean) => void;
@@ -53,6 +55,8 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
   onOpenUpload,
   summaries,
   summaryCoverage,
+  kbStatus,
+  onRetryKB,
   isLoadingSummary,
   summaryError,
   onGenerateNewTypes,
@@ -418,6 +422,8 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
           <SummaryViewer
             summaries={summaries}
             coverage={summaryCoverage}
+            kbStatus={kbStatus}
+            onRetryKB={onRetryKB}
             selectedModel={selectedModel}
             isLoading={isLoadingSummary}
             error={summaryError}

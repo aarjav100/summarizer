@@ -130,9 +130,10 @@ class OCREngineService:
                     else:
                         text = (page.extract_text(layout=False) or "").strip()
 
-                    if len(text) < 40 and not md_tables:
+                    has_images = bool(getattr(page, "images", None))
+                    if (len(text) < 80 and not md_tables) or (has_images and len(text) < 150):
                         ocr_text = OCREngineService._ocr_pdf_page(page)
-                        if ocr_text:
+                        if ocr_text and len(ocr_text) > len(text):
                             text = ocr_text
 
                     raw_page_texts.append(text.splitlines() if text else [])

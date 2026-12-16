@@ -2,7 +2,7 @@ import os
 from datetime import datetime
 from typing import Dict, Any, List
 from sqlalchemy.orm import Session
-from app.database.models import FileItem, DocumentChunk, SummaryResult, ChatSession, ChatMessage
+from app.database.models import FileItem, DocumentChunk, SummaryResult, ChatSession, ChatMessage, DocumentKnowledgeBase
 
 class RetentionCleanupService:
     """
@@ -44,9 +44,10 @@ class RetentionCleanupService:
                 except Exception as chunk_err:
                     print(f"[RETENTION CLEANUP] Non-fatal chunk delete error for file_id {file_id}: {chunk_err}")
 
-                # 2. Delete associated SummaryResults
+                # 2. Delete associated SummaryResults & Knowledge Base
                 try:
                     db.query(SummaryResult).filter(SummaryResult.file_id == file_id).delete(synchronize_session=False)
+                    db.query(DocumentKnowledgeBase).filter(DocumentKnowledgeBase.file_id == file_id).delete(synchronize_session=False)
                 except Exception as summary_err:
                     print(f"[RETENTION CLEANUP] Non-fatal summary delete error for file_id {file_id}: {summary_err}")
 
@@ -114,8 +115,9 @@ class RetentionCleanupService:
             # 1. Delete document chunks & embeddings
             db.query(DocumentChunk).filter(DocumentChunk.file_id == file_id).delete(synchronize_session=False)
 
-            # 2. Delete summary results
+            # 2. Delete summary results & knowledge base
             db.query(SummaryResult).filter(SummaryResult.file_id == file_id).delete(synchronize_session=False)
+            db.query(DocumentKnowledgeBase).filter(DocumentKnowledgeBase.file_id == file_id).delete(synchronize_session=False)
 
             # 3. Delete chat sessions & messages
             sessions = db.query(ChatSession).filter(ChatSession.file_id == file_id).all()
