@@ -1,6 +1,6 @@
-from typing import List, Dict, Any, Optional
+from typing import List, Dict, Any, Optional, Tuple
 from app.services.llm.provider import LLMProviderService
-from app.schemas.schemas import SummaryItemResponse, SummaryResponse, LLMUsageMetrics
+from app.schemas.schemas import SummaryItemResponse, SummaryResponse, LLMUsageMetrics, DocumentCoverage
 
 EXPERT_SUMMARIZER_SYSTEM_PROMPT = (
     "You are an expert study assistant. Identify the document type, then explain its content in clear, simple language. "
@@ -190,17 +190,65 @@ class SummaryGeneratorService:
         return sections
 
     @staticmethod
-    def _prepare_document_context(content: str, model_id: str, filename: Optional[str]) -> str:
-        """Returns full content if <= 18k chars, or map-reduces section summaries for longer documents."""
+    def _get_model_chunk_budget(model_id: str, content_sample: str) -> Tuple[str, int, int, int]:
+        """Returns (resolved_model_id, single_shot_chars, chunk_chars, max_chunks_per_pass) based on model limits."""
+        resolved = model_id
+        if resolved == "auto-router":
+            resolved = LLMProviderService._route_smart_model(content_sample[:2000])
+
+        if "groq" in resolved:
+            # Groq free-tier on-demand TPM limit is ~8,000 TPM (~2,000-2,500 input tokens safe per call)
+            return resolved, 9000, 6500, 6
+        if resolved in ("deepseek-r1", "grok-2", "openrouter-auto"):
+            return resolved, 16000, 10000, 10
+        # OpenAI / Anthropic / Gemini
+        return resolved, 24000, 14000, 12
+
+    @staticmethod
+    def _count_pages_and_words(text: str) -> Tuple[int, int]:
+        import re
+        page_nums = [int(m) for m in re.findall(r'--- Page (\d+) ---', text)]
+        pages = len(set(page_nums)) if page_nums else (1 if text.strip() else 0)
+        words = len(text.split())
+        return pages, words
+
+    @staticmethod
+    def _prepare_document_context(
+        content: str, model_id: str, filename: Optional[str]
+    ) -> Tuple[str, DocumentCoverage]:
+        """Chunks document according to the active model's token/TPM limit and tracks pages & words left."""
         raw = (content or "").strip()
-        if len(raw) <= 18000:
-            return raw
+        total_pages, total_words = SummaryGeneratorService._count_pages_and_words(raw)
+        resolved_model, single_shot_chars, chunk_chars, max_chunks = SummaryGeneratorService._get_model_chunk_budget(
+            model_id, raw
+        )
 
-        import concurrent.futures
-        sections = SummaryGeneratorService._split_into_sections(raw, max_chars=12000)
+        if len(raw) <= single_shot_chars:
+            coverage = DocumentCoverage(
+                total_pages=total_pages,
+                summarized_pages=total_pages,
+                remaining_pages=0,
+                total_words=total_words,
+                summarized_words=total_words,
+                remaining_words=0,
+                chunk_char_limit=single_shot_chars,
+                chunks_processed=1,
+                total_chunks=1,
+                model_used=resolved_model,
+            )
+            return raw, coverage
 
-        def summarize_section(idx_sec):
-            idx, sec = idx_sec
+        sections = SummaryGeneratorService._split_into_sections(raw, max_chars=chunk_chars)
+        total_chunks = len(sections)
+        sections_to_process = sections[:max_chunks]
+
+        processed_text = "\n\n".join(sections_to_process)
+        summarized_pages, summarized_words = SummaryGeneratorService._count_pages_and_words(processed_text)
+        summarized_pages = min(total_pages, summarized_pages)
+        summarized_words = min(total_words, summarized_words)
+
+        section_notes: List[str] = []
+        for idx, sec in enumerate(sections_to_process):
             sec_prompt = (
                 f"Extract and summarize all facts from Section {idx + 1} of '{filename or 'document'}'. "
                 "Preserve page numbers, Markdown tables, subject codes, credits, unit-wise topics, labs, "
@@ -210,16 +258,25 @@ class SummaryGeneratorService:
             res = LLMProviderService.generate_completion(
                 prompt=sec_prompt,
                 system_prompt=EXPERT_SUMMARIZER_SYSTEM_PROMPT,
-                model_id=model_id,
+                model_id=resolved_model,
                 filename=filename,
-                max_tokens=2048,
+                max_tokens=1024,
             )
-            return f"### Section {idx + 1} Notes\n{res['content']}"
+            section_notes.append(f"### Section {idx + 1} Notes\n{res['content']}")
 
-        with concurrent.futures.ThreadPoolExecutor(max_workers=min(4, len(sections))) as executor:
-            section_notes = list(executor.map(summarize_section, enumerate(sections)))
-
-        return "\n\n".join(section_notes)
+        coverage = DocumentCoverage(
+            total_pages=total_pages,
+            summarized_pages=summarized_pages,
+            remaining_pages=max(0, total_pages - summarized_pages),
+            total_words=total_words,
+            summarized_words=summarized_words,
+            remaining_words=max(0, total_words - summarized_words),
+            chunk_char_limit=chunk_chars,
+            chunks_processed=len(sections_to_process),
+            total_chunks=total_chunks,
+            model_used=resolved_model,
+        )
+        return "\n\n".join(section_notes), coverage
 
     @staticmethod
     def generate_multimodal_summary(
@@ -231,7 +288,7 @@ class SummaryGeneratorService:
     ) -> SummaryResponse:
         import concurrent.futures
 
-        processed_content = SummaryGeneratorService._prepare_document_context(content, model_id, filename)
+        processed_content, coverage = SummaryGeneratorService._prepare_document_context(content, model_id, filename)
 
         def get_single_summary(stype: str):
             instruction = SummaryGeneratorService.SUMMARY_PROMPTS.get(stype, "Summarize the following text effectively.")
@@ -301,5 +358,6 @@ class SummaryGeneratorService:
         return SummaryResponse(
             file_id=file_id,
             summaries=summaries,
-            metrics=combined_metrics
+            metrics=combined_metrics,
+            coverage=coverage,
         )

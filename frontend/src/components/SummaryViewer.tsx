@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { SummaryItem } from '../types';
+import { SummaryItem, DocumentCoverage } from '../types';
 import { MarkdownRenderer } from './MarkdownRenderer';
 import { Copy, Check, Download, RefreshCw, AlertCircle, ChevronDown, Sparkles } from 'lucide-react';
 
 interface SummaryViewerProps {
   summaries: SummaryItem[];
+  coverage?: DocumentCoverage | null;
   selectedModel: string;
   isLoading: boolean;
   error?: string | null;
@@ -87,6 +88,7 @@ function parseMCQ(content: string): MCQQuestion[] {
 
 export const SummaryViewer: React.FC<SummaryViewerProps> = ({
   summaries,
+  coverage,
   selectedModel,
   isLoading,
   error,
@@ -434,7 +436,7 @@ export const SummaryViewer: React.FC<SummaryViewerProps> = ({
         </div>
       </div>
 
-      {/* Subheader: Active File & Model */}
+      {/* Subheader: Active File, Coverage & Model */}
       <div
         style={{
           padding: '10px 24px',
@@ -453,7 +455,31 @@ export const SummaryViewer: React.FC<SummaryViewerProps> = ({
           <strong style={{ color: textPrimary }}>{activeFormat.label}</strong>
           {activeFileName ? ` · ${activeFileName}` : ' · No document selected'}
         </span>
-        <span>Model: {selectedModel}</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+          {coverage && (
+            <span
+              style={{
+                padding: '2px 9px',
+                borderRadius: '999px',
+                fontSize: '11.5px',
+                fontWeight: 500,
+                background:
+                  coverage.remaining_words > 0 || coverage.remaining_pages > 0
+                    ? isDark ? 'rgba(245, 158, 11, 0.18)' : '#FEF3C7'
+                    : isDark ? 'rgba(16, 185, 129, 0.18)' : '#ECFDF5',
+                color:
+                  coverage.remaining_words > 0 || coverage.remaining_pages > 0
+                    ? isDark ? '#FCD34D' : '#92400E'
+                    : isDark ? '#6EE7B7' : '#065F46',
+              }}
+            >
+              {coverage.remaining_words > 0 || coverage.remaining_pages > 0
+                ? `${coverage.summarized_pages}/${coverage.total_pages} pages (${coverage.summarized_words.toLocaleString()} words) · ${coverage.remaining_pages} pages / ${coverage.remaining_words.toLocaleString()} words left`
+                : `100% covered · ${coverage.total_pages} pages · ${coverage.total_words.toLocaleString()} words · 0 left`}
+            </span>
+          )}
+          <span>Model: {coverage?.model_used || selectedModel}</span>
+        </div>
       </div>
 
       {/* Main Reading Area */}

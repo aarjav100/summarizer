@@ -45,10 +45,24 @@ export interface LLMUsageMetrics {
   estimated_cost_usd: number;
 }
 
+export interface DocumentCoverage {
+  total_pages: number;
+  summarized_pages: number;
+  remaining_pages: number;
+  total_words: number;
+  summarized_words: number;
+  remaining_words: number;
+  chunk_char_limit: number;
+  chunks_processed: number;
+  total_chunks: number;
+  model_used: string;
+}
+
 export interface SummaryResponse {
   file_id: string;
   summaries: SummaryItem[];
   metrics: LLMUsageMetrics;
+  coverage?: DocumentCoverage;
 }
 
 export interface Citation {

@@ -106,10 +106,23 @@ class SummaryItemResponse(BaseModel):
     title: str
     content: str
 
+class DocumentCoverage(BaseModel):
+    total_pages: int
+    summarized_pages: int
+    remaining_pages: int
+    total_words: int
+    summarized_words: int
+    remaining_words: int
+    chunk_char_limit: int
+    chunks_processed: int
+    total_chunks: int
+    model_used: str
+
 class SummaryResponse(BaseModel):
     file_id: str
     summaries: List[SummaryItemResponse]
     metrics: LLMUsageMetrics
+    coverage: Optional[DocumentCoverage] = None
 
 # Chat & Citation Schemas
 class Citation(BaseModel):

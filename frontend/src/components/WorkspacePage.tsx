@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { FileItem, LLMModel, SummaryItem, ChatMessage } from '../types';
+import { FileItem, LLMModel, SummaryItem, ChatMessage, DocumentCoverage } from '../types';
 import { UserProfile } from './Header';
 import { SummaryViewer } from './SummaryViewer';
 import { ChatInterface } from './ChatInterface';
@@ -29,6 +29,7 @@ interface WorkspacePageProps {
   onSelectFile: (file: FileItem) => void;
   onOpenUpload: () => void;
   summaries: SummaryItem[];
+  summaryCoverage?: DocumentCoverage | null;
   isLoadingSummary: boolean;
   summaryError: string | null;
   onGenerateNewTypes: (types: string[]) => void;
@@ -51,6 +52,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
   onSelectFile,
   onOpenUpload,
   summaries,
+  summaryCoverage,
   isLoadingSummary,
   summaryError,
   onGenerateNewTypes,
@@ -415,6 +417,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
         <main style={{ flex: 1, minWidth: 0 }}>
           <SummaryViewer
             summaries={summaries}
+            coverage={summaryCoverage}
             selectedModel={selectedModel}
             isLoading={isLoadingSummary}
             error={summaryError}

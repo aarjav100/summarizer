@@ -14,7 +14,7 @@ import { PrivacyPolicyPage } from './components/PrivacyPolicyPage';
 import { TermsPage } from './components/TermsPage';
 import { CookiePolicyPage } from './components/CookiePolicyPage';
 import { Footer } from './components/Footer';
-import { LLMModel, Project, FileItem, SummaryItem, ChatMessage } from './types';
+import { LLMModel, Project, FileItem, SummaryItem, ChatMessage, DocumentCoverage } from './types';
 
 const getApiBaseUrl = () => {
   if (typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
@@ -37,6 +37,7 @@ const AppContent: React.FC = () => {
   const [selectedFile, setSelectedFile] = useState<FileItem | null>(null);
   
   const [summaries, setSummaries] = useState<SummaryItem[]>([]);
+  const [summaryCoverage, setSummaryCoverage] = useState<DocumentCoverage | null>(null);
   const [isLoadingSummary, setIsLoadingSummary] = useState(false);
   const [summaryError, setSummaryError] = useState<string | null>(null);
   const [isUploadOpen, setIsUploadOpen] = useState(false);
@@ -148,6 +149,7 @@ const AppContent: React.FC = () => {
     setSummaryError(null);
     if (replaceAll) {
       setSummaries([]);
+      setSummaryCoverage(null);
     }
     try {
       const headers = await getAuthHeaders({ 'Content-Type': 'application/json' });
@@ -159,6 +161,9 @@ const AppContent: React.FC = () => {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         throw new Error(data?.detail || `Server returned ${res.status}`);
+      }
+      if (data.coverage) {
+        setSummaryCoverage(data.coverage);
       }
       if (Array.isArray(data.summaries)) {
         setSummaries((prev) => {
@@ -254,6 +259,7 @@ const AppContent: React.FC = () => {
         }}
         onOpenUpload={() => setIsUploadOpen(true)}
         summaries={summaries}
+        summaryCoverage={summaryCoverage}
         isLoadingSummary={isLoadingSummary}
         summaryError={summaryError}
         onGenerateNewTypes={(types) => {

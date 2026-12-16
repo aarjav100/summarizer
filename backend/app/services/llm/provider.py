@@ -78,21 +78,30 @@ class LLMProviderService:
         api_key = (settings.GROQ_API_KEY or "").strip().strip('"').strip("'")
         client = OpenAI(base_url="https://api.groq.com/openai/v1", api_key=api_key, timeout=45.0)
         last_err: Optional[Exception] = None
-        for groq_model in ("llama-3.3-70b-versatile", "openai/gpt-oss-20b"):
-            try:
-                res = client.chat.completions.create(
-                    model=groq_model,
-                    messages=messages,
-                    temperature=temperature,
-                    max_tokens=max_tokens,
-                )
-                response_text = res.choices[0].message.content or ""
-                prompt_tokens = res.usage.prompt_tokens if res.usage else default_prompt_tokens
-                completion_tokens = res.usage.completion_tokens if res.usage else max(20, len(response_text.split()) * 4 // 3)
-                return response_text, prompt_tokens, completion_tokens
-            except Exception as err:
-                last_err = err
-                print(f"[GROQ WARNING] {groq_model} failed: {err}")
+        for groq_model in ("llama-3.3-70b-versatile", "openai/gpt-oss-20b", "llama-3.1-8b-instant"):
+            for attempt in range(2):
+                try:
+                    res = client.chat.completions.create(
+                        model=groq_model,
+                        messages=messages,
+                        temperature=temperature,
+                        max_tokens=max_tokens,
+                    )
+                    response_text = res.choices[0].message.content or ""
+                    prompt_tokens = res.usage.prompt_tokens if res.usage else default_prompt_tokens
+                    completion_tokens = res.usage.completion_tokens if res.usage else max(20, len(response_text.split()) * 4 // 3)
+                    return response_text, prompt_tokens, completion_tokens
+                except Exception as err:
+                    last_err = err
+                    err_str = str(err)
+                    print(f"[GROQ WARNING] {groq_model} (attempt {attempt + 1}) failed: {err_str}")
+                    if "429" in err_str and attempt == 0:
+                        import re
+                        m = re.search(r"try again in\s+([0-9.]+)s", err_str)
+                        wait_s = min(11.0, float(m.group(1)) + 0.5) if m else 4.0
+                        time.sleep(wait_s)
+                        continue
+                    break
         raise last_err if last_err else RuntimeError("Groq completion failed")
 
     @staticmethod
@@ -467,8 +476,12 @@ class LLMProviderService:
             available_providers.append("gpt-4.1")
             
         if not available_providers:
-            return "gpt-4.1" # Fallback to mock loop
-            
+            return "gpt-4.1" # Fallback to error/check
+
+        # Prefer Groq first when configured (fast LPU inference, avoids Gemini 504 timeouts)
+        if "groq-llama-3.3-70b" in available_providers:
+            return "groq-llama-3.3-70b"
+
         # 1. Routing by content size (Gemini is best for large text)
         if len(prompt) > 8000 and "gemini-2.5-flash" in available_providers:
             return "gemini-2.5-flash"
