@@ -153,26 +153,51 @@ const AppContent: React.FC = () => {
     }
     try {
       const headers = await getAuthHeaders({ 'Content-Type': 'application/json' });
-      const res = await fetch(`${API_BASE_URL}/api/v1/summarize`, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({ file_id: fileId, summary_types: customTypes, model_id: modelId })
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(data?.detail || `Server returned ${res.status}`);
-      }
-      if (data.coverage) {
-        setSummaryCoverage(data.coverage);
-      }
-      if (Array.isArray(data.summaries)) {
-        setSummaries((prev) => {
-          if (replaceAll) return data.summaries;
-          const map = new Map<string, SummaryItem>();
-          prev.forEach((s) => map.set(s.summary_type, s));
-          data.summaries.forEach((s: SummaryItem) => map.set(s.summary_type, s));
-          return Array.from(map.values());
+      let chunkOffset: number | null | undefined = 0;
+      let pass = 0;
+      const maxPasses = 8;
+
+      while (chunkOffset !== null && chunkOffset !== undefined && pass < maxPasses) {
+        const res = await fetch(`${API_BASE_URL}/api/v1/summarize`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            file_id: fileId,
+            summary_types: customTypes,
+            model_id: modelId,
+            chunk_offset: chunkOffset,
+          })
         });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data?.detail || `Server returned ${res.status}`);
+        }
+        if (data.coverage) {
+          setSummaryCoverage(data.coverage);
+        }
+        if (Array.isArray(data.summaries)) {
+          const isContinuation = pass > 0;
+          setSummaries((prev) => {
+            if (replaceAll && !isContinuation) return data.summaries;
+            const map = new Map<string, SummaryItem>();
+            prev.forEach((s) => map.set(s.summary_type, s));
+            data.summaries.forEach((s: SummaryItem) => {
+              const existing = map.get(s.summary_type);
+              if (isContinuation && existing) {
+                map.set(s.summary_type, {
+                  ...s,
+                  content: `${existing.content}\n\n---\n\n${s.content}`,
+                });
+              } else {
+                map.set(s.summary_type, s);
+              }
+            });
+            return Array.from(map.values());
+          });
+        }
+        setIsLoadingSummary(false);
+        chunkOffset = data.coverage?.next_chunk_offset ?? null;
+        pass += 1;
       }
     } catch (err: any) {
       setSummaryError(err?.message || 'Unable to generate summary. Please check your connection or API keys.');

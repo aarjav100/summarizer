@@ -100,7 +100,7 @@ async def upload_file(
     file: Optional[UploadFile] = File(None),
     source_url: Optional[str] = Form(None),
     text_content: Optional[str] = Form(None),
-    is_single_use: bool = Form(True),
+    is_single_use: bool = Form(False),
     token_payload: dict = Depends(verify_clerk_token),
     db: Session = Depends(get_db)
 ):

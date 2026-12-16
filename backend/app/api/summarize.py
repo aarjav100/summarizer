@@ -48,13 +48,15 @@ def generate_summary(
             requested_types=payload.summary_types,
             model_id=payload.model_id or "auto-router",
             filename=filename,
-            file_id=payload.file_id
+            file_id=payload.file_id,
+            chunk_offset=payload.chunk_offset,
         )
     except RuntimeError as llm_err:
         raise HTTPException(status_code=502, detail=str(llm_err))
 
-    # Single-Use Auto-Delete Guarantee: Purge raw file, OCR text, and chunks post-synthesis
-    if is_single_use:
+    # Single-Use Auto-Delete Guarantee: only purge once all chunks are done
+    has_more_chunks = bool(res.coverage and res.coverage.next_chunk_offset is not None)
+    if is_single_use and not has_more_chunks:
         try:
             RetentionCleanupService.delete_file_immediately(payload.file_id, db_user.id, db)
             print(f"[SINGLE-USE AUTO-DELETE SUCCESS] Purged raw file {payload.file_id} after summary generation.")

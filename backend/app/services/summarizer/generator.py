@@ -214,7 +214,7 @@ class SummaryGeneratorService:
 
     @staticmethod
     def _prepare_document_context(
-        content: str, model_id: str, filename: Optional[str]
+        content: str, model_id: str, filename: Optional[str], chunk_offset: int = 0
     ) -> Tuple[str, DocumentCoverage]:
         """Chunks document according to the active model's token/TPM limit and tracks pages & words left."""
         raw = (content or "").strip()
@@ -223,7 +223,7 @@ class SummaryGeneratorService:
             model_id, raw
         )
 
-        if len(raw) <= single_shot_chars:
+        if len(raw) <= single_shot_chars and chunk_offset == 0:
             coverage = DocumentCoverage(
                 total_pages=total_pages,
                 summarized_pages=total_pages,
@@ -234,21 +234,25 @@ class SummaryGeneratorService:
                 chunk_char_limit=single_shot_chars,
                 chunks_processed=1,
                 total_chunks=1,
+                next_chunk_offset=None,
                 model_used=resolved_model,
             )
             return raw, coverage
 
         sections = SummaryGeneratorService._split_into_sections(raw, max_chars=chunk_chars)
         total_chunks = len(sections)
-        sections_to_process = sections[:max_chunks]
+        start = max(0, min(chunk_offset, total_chunks))
+        end = min(start + max_chunks, total_chunks)
+        sections_to_process = sections[start:end]
 
-        processed_text = "\n\n".join(sections_to_process)
-        summarized_pages, summarized_words = SummaryGeneratorService._count_pages_and_words(processed_text)
+        cumulative_text = "\n\n".join(sections[:end])
+        summarized_pages, summarized_words = SummaryGeneratorService._count_pages_and_words(cumulative_text)
         summarized_pages = min(total_pages, summarized_pages)
         summarized_words = min(total_words, summarized_words)
+        next_offset = end if end < total_chunks else None
 
         section_notes: List[str] = []
-        for idx, sec in enumerate(sections_to_process):
+        for idx, sec in enumerate(sections_to_process, start=start):
             sec_prompt = (
                 f"Extract and summarize all facts from Section {idx + 1} of '{filename or 'document'}'. "
                 "Preserve page numbers, Markdown tables, subject codes, credits, unit-wise topics, labs, "
@@ -272,8 +276,9 @@ class SummaryGeneratorService:
             summarized_words=summarized_words,
             remaining_words=max(0, total_words - summarized_words),
             chunk_char_limit=chunk_chars,
-            chunks_processed=len(sections_to_process),
+            chunks_processed=end,
             total_chunks=total_chunks,
+            next_chunk_offset=next_offset,
             model_used=resolved_model,
         )
         return "\n\n".join(section_notes), coverage
@@ -284,11 +289,14 @@ class SummaryGeneratorService:
         requested_types: List[str],
         model_id: str = "auto-router",
         filename: Optional[str] = None,
-        file_id: str = "file-demo-id"
+        file_id: str = "file-demo-id",
+        chunk_offset: int = 0,
     ) -> SummaryResponse:
         import concurrent.futures
 
-        processed_content, coverage = SummaryGeneratorService._prepare_document_context(content, model_id, filename)
+        processed_content, coverage = SummaryGeneratorService._prepare_document_context(
+            content, model_id, filename, chunk_offset=chunk_offset
+        )
 
         def get_single_summary(stype: str):
             instruction = SummaryGeneratorService.SUMMARY_PROMPTS.get(stype, "Summarize the following text effectively.")

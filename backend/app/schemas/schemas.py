@@ -100,6 +100,7 @@ class SummaryRequest(BaseModel):
     summary_types: List[str] # ['short', 'medium', 'detailed', 'bullet', 'takeaways', 'facts', 'action_items', 'faq', 'timeline', 'chapters', 'mcq', 'definitions', 'formulae']
     model_id: Optional[str] = "gpt-4o"
     custom_prompt: Optional[str] = None
+    chunk_offset: int = 0
 
 class SummaryItemResponse(BaseModel):
     summary_type: str
@@ -116,6 +117,7 @@ class DocumentCoverage(BaseModel):
     chunk_char_limit: int
     chunks_processed: int
     total_chunks: int
+    next_chunk_offset: Optional[int] = None
     model_used: str
 
 class SummaryResponse(BaseModel):

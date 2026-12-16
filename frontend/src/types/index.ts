@@ -55,6 +55,7 @@ export interface DocumentCoverage {
   chunk_char_limit: number;
   chunks_processed: number;
   total_chunks: number;
+  next_chunk_offset?: number | null;
   model_used: string;
 }
 
