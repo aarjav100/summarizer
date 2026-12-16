@@ -97,7 +97,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(null);
 
   const cardStyle: React.CSSProperties = {
-    background: '#132420',
+    background: 'var(--bg-card)',
     border: '1px solid var(--border)',
     borderRadius: '8px',
     padding: '24px',
@@ -108,8 +108,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
     <div
       className="landing-container"
       style={{
-        color: '#EDE6D6',
-        fontFamily: "'IBM Plex Sans', sans-serif",
+        color: 'var(--text-primary)',
+        fontFamily: "'Inter', sans-serif",
         padding: '60px 24px 80px 24px',
         maxWidth: '1000px',
         margin: '0 auto'
@@ -123,16 +123,16 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
       {/* ─── Hero Section ─── */}
       <div style={{ marginBottom: '72px', textAlign: 'center' }}>
-        <div style={{ fontSize: '12px', fontFamily: "'IBM Plex Mono', monospace", color: 'var(--gold)', letterSpacing: '0.15em', textTransform: 'uppercase', marginBottom: '14px' }}>
+        <div style={{ fontSize: '12px', fontFamily: "'IBM Plex Mono', monospace", color: 'var(--accent)', letterSpacing: '0.15em', textTransform: 'uppercase', marginBottom: '14px' }}>
           MULTIMODAL AI DOCUMENT INTELLIGENCE
         </div>
         <h1
           style={{
-            fontFamily: "'Playfair Display', serif",
+            fontFamily: "'Inter', sans-serif",
             fontSize: '52px',
             fontWeight: 'normal',
             lineHeight: '1.15',
-            color: 'var(--gold)',
+            color: 'var(--accent)',
             margin: '0 0 20px 0'
           }}
         >
@@ -143,7 +143,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           style={{
             fontSize: '17px',
             lineHeight: '1.7',
-            color: '#A8C3B8',
+            color: 'var(--text-secondary)',
             maxWidth: '680px',
             margin: '0 auto 36px auto'
           }}
@@ -160,8 +160,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               fontSize: '15px',
               fontWeight: 'bold',
               borderRadius: '6px',
-              background: 'var(--gold)',
-              color: '#152622',
+              background: 'var(--accent)',
+              color: 'var(--bg-card)',
               border: 'none',
               cursor: 'pointer',
               textDecoration: 'none',
@@ -181,18 +181,18 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 fontWeight: 'bold',
                 borderRadius: '6px',
                 background: 'transparent',
-                color: '#EDE6D6',
+                color: 'var(--text-primary)',
                 border: '1px solid rgba(237, 230, 214, 0.25)',
                 cursor: 'pointer',
                 transition: 'all 0.2s ease'
               }}
               onMouseEnter={(e) => {
-                e.currentTarget.style.borderColor = 'var(--gold)';
-                e.currentTarget.style.color = 'var(--gold)';
+                e.currentTarget.style.borderColor = 'var(--accent)';
+                e.currentTarget.style.color = 'var(--accent)';
               }}
               onMouseLeave={(e) => {
                 e.currentTarget.style.borderColor = 'rgba(237, 230, 214, 0.25)';
-                e.currentTarget.style.color = '#EDE6D6';
+                e.currentTarget.style.color = 'var(--text-primary)';
               }}
             >
               Sign Up / Join Free
@@ -213,42 +213,42 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       >
         <div
           style={cardStyle}
-          onMouseEnter={(e) => e.currentTarget.style.borderColor = 'var(--gold)'}
+          onMouseEnter={(e) => e.currentTarget.style.borderColor = 'var(--accent)'}
           onMouseLeave={(e) => e.currentTarget.style.borderColor = 'var(--border)'}
         >
           <div style={{ fontSize: '24px', marginBottom: '14px' }}>📥</div>
-          <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: '18px', color: 'var(--gold)', margin: '0 0 10px 0', fontWeight: 'normal' }}>
+          <h3 style={{ fontFamily: "'Inter', sans-serif", fontSize: '18px', color: 'var(--accent)', margin: '0 0 10px 0', fontWeight: 'normal' }}>
             Multimodal Ingestion
           </h3>
-          <p style={{ fontSize: '13px', lineHeight: '1.6', color: '#A8C3B8', margin: 0 }}>
+          <p style={{ fontSize: '13px', lineHeight: '1.6', color: 'var(--text-secondary)', margin: 0 }}>
             Upload PDFs, parse scanned images with OCR, crawl websites, paste raw text notes, or generate speech-to-text transcripts with Whisper audio processing. Every file type is handled natively.
           </p>
         </div>
 
         <div
           style={cardStyle}
-          onMouseEnter={(e) => e.currentTarget.style.borderColor = 'var(--gold)'}
+          onMouseEnter={(e) => e.currentTarget.style.borderColor = 'var(--accent)'}
           onMouseLeave={(e) => e.currentTarget.style.borderColor = 'var(--border)'}
         >
           <div style={{ fontSize: '24px', marginBottom: '14px' }}>⚙️</div>
-          <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: '18px', color: 'var(--gold)', margin: '0 0 10px 0', fontWeight: 'normal' }}>
+          <h3 style={{ fontFamily: "'Inter', sans-serif", fontSize: '18px', color: 'var(--accent)', margin: '0 0 10px 0', fontWeight: 'normal' }}>
             Tailored Synthesis Core
           </h3>
-          <p style={{ fontSize: '13px', lineHeight: '1.6', color: '#A8C3B8', margin: 0 }}>
+          <p style={{ fontSize: '13px', lineHeight: '1.6', color: 'var(--text-secondary)', margin: 0 }}>
             Select your reading format. Generate bulleted key lists, chronological timelines, structured FAQs, action item guides, interactive quizzes, or structured JSON — all dynamically from a single source document.
           </p>
         </div>
 
         <div
           style={cardStyle}
-          onMouseEnter={(e) => e.currentTarget.style.borderColor = 'var(--gold)'}
+          onMouseEnter={(e) => e.currentTarget.style.borderColor = 'var(--accent)'}
           onMouseLeave={(e) => e.currentTarget.style.borderColor = 'var(--border)'}
         >
           <div style={{ fontSize: '24px', marginBottom: '14px' }}>💬</div>
-          <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: '18px', color: 'var(--gold)', margin: '0 0 10px 0', fontWeight: 'normal' }}>
+          <h3 style={{ fontFamily: "'Inter', sans-serif", fontSize: '18px', color: 'var(--accent)', margin: '0 0 10px 0', fontWeight: 'normal' }}>
             Ask the Archivist
           </h3>
-          <p style={{ fontSize: '13px', lineHeight: '1.6', color: '#A8C3B8', margin: 0 }}>
+          <p style={{ fontSize: '13px', lineHeight: '1.6', color: 'var(--text-secondary)', margin: 0 }}>
             Chat with your documents in RAG Mode. Every answer is annotated with hoverable page-specific citation pills displaying the exact source text, guaranteeing full transparency and verifiability.
           </p>
         </div>
@@ -257,13 +257,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       {/* ─── How It Works ─── */}
       <div style={{ marginBottom: '80px' }}>
         <div style={{ textAlign: 'center', marginBottom: '48px' }}>
-          <div style={{ fontSize: '12px', fontFamily: "'IBM Plex Mono', monospace", color: 'var(--gold)', letterSpacing: '0.15em', textTransform: 'uppercase', marginBottom: '12px' }}>
+          <div style={{ fontSize: '12px', fontFamily: "'IBM Plex Mono', monospace", color: 'var(--accent)', letterSpacing: '0.15em', textTransform: 'uppercase', marginBottom: '12px' }}>
             STEP-BY-STEP WORKFLOW
           </div>
-          <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: '36px', color: 'var(--gold)', margin: '0 0 12px 0', fontWeight: 'normal' }}>
+          <h2 style={{ fontFamily: "'Inter', sans-serif", fontSize: '36px', color: 'var(--accent)', margin: '0 0 12px 0', fontWeight: 'normal' }}>
             How SummaMind Studio Works
           </h2>
-          <p style={{ fontSize: '15px', color: '#A8C3B8', maxWidth: '600px', margin: '0 auto', lineHeight: '1.6' }}>
+          <p style={{ fontSize: '15px', color: 'var(--text-secondary)', maxWidth: '600px', margin: '0 auto', lineHeight: '1.6' }}>
             From raw document to grounded, citable knowledge in four precise stages.
           </p>
         </div>
@@ -276,7 +276,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 display: 'grid',
                 gridTemplateColumns: '80px 1fr',
                 gap: '24px',
-                background: '#111F1C',
+                background: 'var(--bg-card)',
                 border: '1px solid var(--border)',
                 borderRadius: '12px',
                 padding: '28px',
@@ -285,9 +285,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             >
               <div
                 style={{
-                  fontFamily: "'Playfair Display', serif",
+                  fontFamily: "'Inter', sans-serif",
                   fontSize: '42px',
-                  color: 'var(--gold)',
+                  color: 'var(--accent)',
                   fontWeight: 'bold',
                   lineHeight: '1',
                   opacity: 0.4,
@@ -297,10 +297,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 {step.step}
               </div>
               <div>
-                <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: '20px', color: '#EDE6D6', margin: '0 0 10px 0', fontWeight: 'normal' }}>
+                <h3 style={{ fontFamily: "'Inter', sans-serif", fontSize: '20px', color: 'var(--text-primary)', margin: '0 0 10px 0', fontWeight: 'normal' }}>
                   {step.title}
                 </h3>
-                <p style={{ fontSize: '14px', color: '#A8C3B8', lineHeight: '1.7', margin: 0 }}>
+                <p style={{ fontSize: '14px', color: 'var(--text-secondary)', lineHeight: '1.7', margin: 0 }}>
                   {step.detail}
                 </p>
               </div>
@@ -312,13 +312,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       {/* ─── Use Cases by Audience ─── */}
       <div style={{ marginBottom: '80px' }}>
         <div style={{ textAlign: 'center', marginBottom: '48px' }}>
-          <div style={{ fontSize: '12px', fontFamily: "'IBM Plex Mono', monospace", color: 'var(--gold)', letterSpacing: '0.15em', textTransform: 'uppercase', marginBottom: '12px' }}>
+          <div style={{ fontSize: '12px', fontFamily: "'IBM Plex Mono', monospace", color: 'var(--accent)', letterSpacing: '0.15em', textTransform: 'uppercase', marginBottom: '12px' }}>
             WHO USES SUMMAMIND
           </div>
-          <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: '36px', color: 'var(--gold)', margin: '0 0 12px 0', fontWeight: 'normal' }}>
+          <h2 style={{ fontFamily: "'Inter', sans-serif", fontSize: '36px', color: 'var(--accent)', margin: '0 0 12px 0', fontWeight: 'normal' }}>
             Built for Knowledge Workers
           </h2>
-          <p style={{ fontSize: '15px', color: '#A8C3B8', maxWidth: '580px', margin: '0 auto', lineHeight: '1.6' }}>
+          <p style={{ fontSize: '15px', color: 'var(--text-secondary)', maxWidth: '580px', margin: '0 auto', lineHeight: '1.6' }}>
             SummaMind adapts to professional workflows across academia, law, business, and education.
           </p>
         </div>
@@ -328,25 +328,25 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <div
               key={uc.audience}
               style={{
-                background: '#152622',
+                background: 'var(--bg-card)',
                 border: '1px solid var(--border)',
                 borderRadius: '12px',
                 padding: '28px',
                 transition: 'border-color 0.2s ease'
               }}
-              onMouseEnter={(e) => e.currentTarget.style.borderColor = 'var(--gold)'}
+              onMouseEnter={(e) => e.currentTarget.style.borderColor = 'var(--accent)'}
               onMouseLeave={(e) => e.currentTarget.style.borderColor = 'var(--border)'}
             >
               <div style={{ fontSize: '28px', marginBottom: '12px' }}>{uc.icon}</div>
-              <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: '18px', color: 'var(--gold)', margin: '0 0 10px 0', fontWeight: 'normal' }}>
+              <h3 style={{ fontFamily: "'Inter', sans-serif", fontSize: '18px', color: 'var(--accent)', margin: '0 0 10px 0', fontWeight: 'normal' }}>
                 {uc.audience}
               </h3>
-              <p style={{ fontSize: '13px', color: '#A8C3B8', lineHeight: '1.6', margin: '0 0 16px 0' }}>
+              <p style={{ fontSize: '13px', color: 'var(--text-secondary)', lineHeight: '1.6', margin: '0 0 16px 0' }}>
                 {uc.description}
               </p>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
                 {uc.examples.map(ex => (
-                  <span key={ex} style={{ fontSize: '11px', fontFamily: "'IBM Plex Mono', monospace", background: '#0D1614', color: 'var(--gold)', padding: '3px 8px', borderRadius: '4px' }}>
+                  <span key={ex} style={{ fontSize: '11px', fontFamily: "'IBM Plex Mono', monospace", background: 'var(--bg-subtle)', color: 'var(--accent)', padding: '3px 8px', borderRadius: '4px' }}>
                     {ex}
                   </span>
                 ))}
@@ -359,20 +359,20 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       {/* ─── Supported File Formats Table ─── */}
       <div style={{ marginBottom: '80px' }}>
         <div style={{ textAlign: 'center', marginBottom: '40px' }}>
-          <div style={{ fontSize: '12px', fontFamily: "'IBM Plex Mono', monospace", color: 'var(--gold)', letterSpacing: '0.15em', textTransform: 'uppercase', marginBottom: '12px' }}>
+          <div style={{ fontSize: '12px', fontFamily: "'IBM Plex Mono', monospace", color: 'var(--accent)', letterSpacing: '0.15em', textTransform: 'uppercase', marginBottom: '12px' }}>
             COMPATIBLE INPUT TYPES
           </div>
-          <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: '36px', color: 'var(--gold)', margin: '0 0 12px 0', fontWeight: 'normal' }}>
+          <h2 style={{ fontFamily: "'Inter', sans-serif", fontSize: '36px', color: 'var(--accent)', margin: '0 0 12px 0', fontWeight: 'normal' }}>
             Supported File Formats
           </h2>
-          <p style={{ fontSize: '15px', color: '#A8C3B8', maxWidth: '580px', margin: '0 auto', lineHeight: '1.6' }}>
+          <p style={{ fontSize: '15px', color: 'var(--text-secondary)', maxWidth: '580px', margin: '0 auto', lineHeight: '1.6' }}>
             Every input format is handled by a dedicated processing engine for maximum extraction accuracy.
           </p>
         </div>
 
         <div
           style={{
-            background: '#111F1C',
+            background: 'var(--bg-card)',
             border: '1px solid var(--border)',
             borderRadius: '12px',
             overflow: 'hidden'
@@ -383,12 +383,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             style={{
               display: 'grid',
               gridTemplateColumns: '1.5fr 1.2fr 1.5fr 2fr',
-              background: '#0D1614',
+              background: 'var(--bg-subtle)',
               padding: '14px 24px',
               borderBottom: '1px solid var(--border)',
               fontSize: '11px',
               fontFamily: "'IBM Plex Mono', monospace",
-              color: 'var(--gold)',
+              color: 'var(--accent)',
               letterSpacing: '0.1em',
               gap: '16px'
             }}
@@ -412,10 +412,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 alignItems: 'center'
               }}
             >
-              <span style={{ color: '#EDE6D6', fontWeight: 600 }}>{row.format}</span>
-              <span style={{ fontFamily: "'IBM Plex Mono', monospace", color: 'var(--gold)', fontSize: '12px' }}>{row.extensions}</span>
-              <span style={{ color: '#A8C3B8' }}>{row.engine}</span>
-              <span style={{ color: '#7A8E8A', fontSize: '12px' }}>{row.notes}</span>
+              <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{row.format}</span>
+              <span style={{ fontFamily: "'IBM Plex Mono', monospace", color: 'var(--accent)', fontSize: '12px' }}>{row.extensions}</span>
+              <span style={{ color: 'var(--text-secondary)' }}>{row.engine}</span>
+              <span style={{ color: 'var(--text-muted)', fontSize: '12px' }}>{row.notes}</span>
             </div>
           ))}
         </div>
@@ -424,13 +424,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       {/* ─── Inline FAQ Section ─── */}
       <div style={{ marginBottom: '80px' }}>
         <div style={{ textAlign: 'center', marginBottom: '40px' }}>
-          <div style={{ fontSize: '12px', fontFamily: "'IBM Plex Mono', monospace", color: 'var(--gold)', letterSpacing: '0.15em', textTransform: 'uppercase', marginBottom: '12px' }}>
+          <div style={{ fontSize: '12px', fontFamily: "'IBM Plex Mono', monospace", color: 'var(--accent)', letterSpacing: '0.15em', textTransform: 'uppercase', marginBottom: '12px' }}>
             COMMON QUESTIONS
           </div>
-          <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: '36px', color: 'var(--gold)', margin: '0 0 12px 0', fontWeight: 'normal' }}>
+          <h2 style={{ fontFamily: "'Inter', sans-serif", fontSize: '36px', color: 'var(--accent)', margin: '0 0 12px 0', fontWeight: 'normal' }}>
             Frequently Asked Questions
           </h2>
-          <p style={{ fontSize: '15px', color: '#A8C3B8', maxWidth: '580px', margin: '0 auto', lineHeight: '1.6' }}>
+          <p style={{ fontSize: '15px', color: 'var(--text-secondary)', maxWidth: '580px', margin: '0 auto', lineHeight: '1.6' }}>
             Quick answers to the most common questions about SummaMind Studio's capabilities and policies.
           </p>
         </div>
@@ -442,8 +442,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               <div
                 key={idx}
                 style={{
-                  background: '#152622',
-                  border: `1px solid ${isOpen ? 'var(--gold)' : 'var(--border)'}`,
+                  background: 'var(--bg-card)',
+                  border: `1px solid ${isOpen ? 'var(--accent)' : 'var(--border)'}`,
                   borderRadius: '10px',
                   overflow: 'hidden',
                   transition: 'border-color 0.2s ease'
@@ -457,7 +457,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     background: 'transparent',
                     border: 'none',
                     textAlign: 'left',
-                    color: '#EDE6D6',
+                    color: 'var(--text-primary)',
                     fontSize: '15px',
                     fontWeight: 600,
                     cursor: 'pointer',
@@ -465,18 +465,18 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     justifyContent: 'space-between',
                     alignItems: 'center',
                     gap: '16px',
-                    fontFamily: "'IBM Plex Sans', sans-serif"
+                    fontFamily: "'Inter', sans-serif"
                   }}
                 >
                   <span>{item.q}</span>
-                  <span style={{ fontSize: '18px', color: 'var(--gold)', flexShrink: 0 }}>{isOpen ? '−' : '+'}</span>
+                  <span style={{ fontSize: '18px', color: 'var(--accent)', flexShrink: 0 }}>{isOpen ? '−' : '+'}</span>
                 </button>
 
                 {isOpen && (
                   <div
                     style={{
                       padding: '0 24px 20px 24px',
-                      color: '#A8C3B8',
+                      color: 'var(--text-secondary)',
                       fontSize: '14px',
                       lineHeight: '1.7',
                       borderTop: '1px solid rgba(237, 230, 214, 0.05)',
@@ -492,7 +492,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         </div>
 
         <div style={{ textAlign: 'center', marginTop: '24px' }}>
-          <Link to="/help" style={{ fontSize: '13px', color: 'var(--gold)', textDecoration: 'underline' }}>
+          <Link to="/help" style={{ fontSize: '13px', color: 'var(--accent)', textDecoration: 'underline' }}>
             View full Help Center & FAQs →
           </Link>
         </div>
@@ -501,17 +501,17 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       {/* ─── Why SummaMind CTA ─── */}
       <div
         style={{
-          background: 'linear-gradient(135deg, #1C2F2B 0%, #152622 100%)',
-          border: '1px solid var(--gold)',
+          background: 'linear-gradient(135deg, var(--bg-subtle) 0%, var(--bg-card) 100%)',
+          border: '1px solid var(--accent)',
           borderRadius: '16px',
           padding: '48px 40px',
           textAlign: 'center'
         }}
       >
-        <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: '32px', color: '#EDE6D6', margin: '0 0 16px 0', fontWeight: 'normal' }}>
+        <h2 style={{ fontFamily: "'Inter', sans-serif", fontSize: '32px', color: 'var(--text-primary)', margin: '0 0 16px 0', fontWeight: 'normal' }}>
           Ready to Unlock Your Documents?
         </h2>
-        <p style={{ fontSize: '15px', color: '#A8C3B8', maxWidth: '560px', margin: '0 auto 28px auto', lineHeight: '1.7' }}>
+        <p style={{ fontSize: '15px', color: 'var(--text-secondary)', maxWidth: '560px', margin: '0 auto 28px auto', lineHeight: '1.7' }}>
           Join researchers, legal professionals, students, and executives who use SummaMind Studio to extract grounded, cited knowledge from their most complex documents — in seconds, not hours.
         </p>
         <div style={{ display: 'flex', gap: '16px', justifyContent: 'center', flexWrap: 'wrap' }}>
@@ -519,8 +519,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             to="/workspace"
             style={{
               display: 'inline-block',
-              background: 'var(--gold)',
-              color: '#152622',
+              background: 'var(--accent)',
+              color: 'var(--bg-card)',
               fontWeight: 'bold',
               padding: '14px 36px',
               borderRadius: '6px',
@@ -537,7 +537,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             style={{
               display: 'inline-block',
               background: 'transparent',
-              color: '#EDE6D6',
+              color: 'var(--text-primary)',
               fontWeight: 'normal',
               padding: '14px 36px',
               borderRadius: '6px',

@@ -10,14 +10,15 @@ interface LoginModalProps {
 
 const inputStyle: React.CSSProperties = {
   width: '100%',
-  background: '#1C2F2B',
+  background: 'var(--bg-subtle)',
   border: '1px solid var(--border)',
-  borderRadius: '4px',
-  padding: '12px',
-  color: '#EDE6D6',
+  borderRadius: '8px',
+  padding: '11px 12px',
+  color: 'var(--text-primary)',
   fontSize: '14px',
   outline: 'none',
   boxSizing: 'border-box',
+  fontFamily: "'Inter', sans-serif",
 };
 
 export const LoginModal: React.FC<LoginModalProps> = ({
@@ -95,14 +96,14 @@ export const LoginModal: React.FC<LoginModalProps> = ({
       <div
         onClick={(e) => e.stopPropagation()}
         style={{
-          background: '#152622',
+          background: 'var(--bg-card)',
           border: '1px solid var(--border)',
-          borderRadius: '8px',
-          boxShadow: '0 8px 32px rgba(0,0,0,0.5)',
-          color: '#EDE6D6',
-          fontFamily: "'IBM Plex Sans', sans-serif",
+          borderRadius: '14px',
+          boxShadow: '0 12px 36px rgba(15, 23, 42, 0.18)',
+          color: 'var(--text-primary)',
+          fontFamily: "'Inter', sans-serif",
           position: 'relative',
-          padding: '36px 32px',
+          padding: '32px',
           width: '360px',
           textAlign: 'center',
         }}
@@ -111,11 +112,11 @@ export const LoginModal: React.FC<LoginModalProps> = ({
           onClick={onClose}
           style={{
             position: 'absolute',
-            top: '20px',
-            right: '20px',
+            top: '16px',
+            right: '16px',
             background: 'none',
             border: 'none',
-            color: '#7A8E8A',
+            color: 'var(--text-muted)',
             fontSize: '18px',
             cursor: 'pointer',
             zIndex: 10,
@@ -126,16 +127,15 @@ export const LoginModal: React.FC<LoginModalProps> = ({
 
         <h2
           style={{
-            fontFamily: "'Playfair Display', serif",
-            fontSize: '24px',
-            color: 'var(--gold)',
+            fontSize: '22px',
+            color: 'var(--text-primary)',
             marginBottom: '8px',
-            fontWeight: 'normal',
+            fontWeight: 700,
           }}
         >
           {isRegister ? 'Create Account' : 'Welcome Back'}
         </h2>
-        <p style={{ fontSize: '13px', color: '#7A8E8A', marginBottom: '20px' }}>
+        <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginBottom: '20px' }}>
           {isRegister
             ? 'Register with your name, email, and password.'
             : 'Sign in with your email and password.'}
@@ -190,29 +190,29 @@ export const LoginModal: React.FC<LoginModalProps> = ({
             type="submit"
             disabled={isSubmitting}
             style={{
-              background: 'var(--gold)',
-              color: '#152622',
+              background: 'var(--accent)',
+              color: '#FFFFFF',
               border: 'none',
-              borderRadius: '4px',
-              padding: '12px',
+              borderRadius: '8px',
+              padding: '11px',
               fontSize: '14px',
-              fontWeight: 'bold',
+              fontWeight: 600,
               cursor: isSubmitting ? 'not-allowed' : 'pointer',
-              marginTop: '8px',
+              marginTop: '6px',
             }}
           >
             {isSubmitting ? 'Please wait...' : isRegister ? 'Sign Up' : 'Log In'}
           </button>
         </form>
 
-        <div style={{ marginTop: '20px', fontSize: '13px', color: '#7A8E8A' }}>
+        <div style={{ marginTop: '20px', fontSize: '13px', color: 'var(--text-muted)' }}>
           {isRegister ? 'Already have an account?' : "Don't have an account?"}{' '}
           <span
             onClick={() => {
               setIsRegister(!isRegister);
               setError(null);
             }}
-            style={{ color: 'var(--gold)', cursor: 'pointer', textDecoration: 'underline' }}
+            style={{ color: 'var(--accent)', fontWeight: 600, cursor: 'pointer', textDecoration: 'underline' }}
           >
             {isRegister ? 'Log In' : 'Sign Up'}
           </span>

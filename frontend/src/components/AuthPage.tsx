@@ -10,14 +10,15 @@ interface AuthPageProps {
 
 const inputStyle: React.CSSProperties = {
   width: '100%',
-  background: '#1C2F2B',
+  background: 'var(--bg-subtle)',
   border: '1px solid var(--border)',
-  borderRadius: '4px',
-  padding: '12px',
-  color: '#EDE6D6',
+  borderRadius: '8px',
+  padding: '11px 12px',
+  color: 'var(--text-primary)',
   fontSize: '14px',
   outline: 'none',
   boxSizing: 'border-box',
+  fontFamily: "'Inter', sans-serif",
 };
 
 export const AuthPage: React.FC<AuthPageProps> = ({ mode, apiBaseUrl, onAuthSuccess }) => {
@@ -71,7 +72,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ mode, apiBaseUrl, onAuthSucc
   return (
     <div
       style={{
-        minHeight: '72vh',
+        minHeight: '68vh',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -80,42 +81,41 @@ export const AuthPage: React.FC<AuthPageProps> = ({ mode, apiBaseUrl, onAuthSucc
     >
       <div
         style={{
-          background: '#152622',
+          background: 'var(--bg-card)',
           border: '1px solid var(--border)',
-          borderRadius: '8px',
-          boxShadow: '0 12px 40px rgba(0,0,0,0.45)',
-          padding: '40px 36px',
+          borderRadius: '14px',
+          boxShadow: '0 4px 20px rgba(15, 23, 42, 0.06)',
+          padding: '36px 32px',
           width: '100%',
           maxWidth: '400px',
-          color: '#EDE6D6',
-          fontFamily: "'IBM Plex Sans', sans-serif",
+          color: 'var(--text-primary)',
+          fontFamily: "'Inter', sans-serif",
         }}
       >
         <h1
           style={{
-            fontFamily: "'Playfair Display', serif",
-            fontSize: '28px',
-            color: 'var(--gold)',
+            fontSize: '24px',
+            color: 'var(--text-primary)',
             margin: '0 0 8px 0',
-            fontWeight: 'normal',
+            fontWeight: 700,
             textAlign: 'center',
           }}
         >
           {isSignUp ? 'Create Account' : 'Welcome Back'}
         </h1>
-        <p style={{ fontSize: '13px', color: '#7A8E8A', marginBottom: '24px', textAlign: 'center' }}>
+        <p style={{ fontSize: '13.5px', color: 'var(--text-muted)', marginBottom: '24px', textAlign: 'center' }}>
           {isSignUp
-            ? 'Register your SummaMind account with your name, email, and password.'
-            : 'Sign in with your email and password to enter the Reading Room.'}
+            ? 'Register with your name, email, and password.'
+            : 'Sign in with your email and password to enter the workspace.'}
         </p>
 
         {error && (
           <div
             style={{
-              background: 'rgba(220, 38, 38, 0.15)',
-              border: '1px solid rgba(220, 38, 38, 0.45)',
-              color: '#FCA5A5',
-              borderRadius: '4px',
+              background: 'rgba(239, 68, 68, 0.1)',
+              border: '1px solid rgba(239, 68, 68, 0.35)',
+              color: '#DC2626',
+              borderRadius: '8px',
               padding: '10px 12px',
               fontSize: '13px',
               marginBottom: '16px',
@@ -128,7 +128,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ mode, apiBaseUrl, onAuthSucc
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
           {isSignUp && (
             <div>
-              <label style={{ display: 'block', fontSize: '12px', color: '#A8C3B8', marginBottom: '6px' }}>
+              <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 500, color: 'var(--text-secondary)', marginBottom: '6px' }}>
                 Name
               </label>
               <input
@@ -143,7 +143,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ mode, apiBaseUrl, onAuthSucc
           )}
 
           <div>
-            <label style={{ display: 'block', fontSize: '12px', color: '#A8C3B8', marginBottom: '6px' }}>
+            <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 500, color: 'var(--text-secondary)', marginBottom: '6px' }}>
               Email
             </label>
             <input
@@ -157,7 +157,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ mode, apiBaseUrl, onAuthSucc
           </div>
 
           <div>
-            <label style={{ display: 'block', fontSize: '12px', color: '#A8C3B8', marginBottom: '6px' }}>
+            <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 500, color: 'var(--text-secondary)', marginBottom: '6px' }}>
               Password
             </label>
             <input
@@ -175,27 +175,27 @@ export const AuthPage: React.FC<AuthPageProps> = ({ mode, apiBaseUrl, onAuthSucc
             type="submit"
             disabled={isSubmitting}
             style={{
-              background: 'var(--gold)',
-              color: '#152622',
+              background: 'var(--accent)',
+              color: '#FFFFFF',
               border: 'none',
-              borderRadius: '4px',
-              padding: '12px',
+              borderRadius: '8px',
+              padding: '11px',
               fontSize: '14px',
-              fontWeight: 'bold',
+              fontWeight: 600,
               cursor: isSubmitting ? 'not-allowed' : 'pointer',
               opacity: isSubmitting ? 0.7 : 1,
-              marginTop: '8px',
+              marginTop: '6px',
             }}
           >
             {isSubmitting ? 'Please wait...' : isSignUp ? 'Sign Up' : 'Log In'}
           </button>
         </form>
 
-        <div style={{ marginTop: '20px', fontSize: '13px', color: '#7A8E8A', textAlign: 'center' }}>
+        <div style={{ marginTop: '20px', fontSize: '13px', color: 'var(--text-muted)', textAlign: 'center' }}>
           {isSignUp ? 'Already have an account?' : "Don't have an account?"}{' '}
           <Link
             to={isSignUp ? '/login' : '/sign-up'}
-            style={{ color: 'var(--gold)', textDecoration: 'underline' }}
+            style={{ color: 'var(--accent)', fontWeight: 600, textDecoration: 'underline' }}
           >
             {isSignUp ? 'Log In' : 'Sign Up'}
           </Link>

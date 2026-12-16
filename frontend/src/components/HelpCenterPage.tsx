@@ -107,7 +107,7 @@ export const HelpCenterPage: React.FC = () => {
   };
 
   return (
-    <div style={{ maxWidth: '1080px', margin: '0 auto', padding: '40px 24px', color: '#EDE6D6', fontFamily: "'IBM Plex Sans', sans-serif" }}>
+    <div style={{ maxWidth: '1080px', margin: '0 auto', padding: '40px 24px', color: 'var(--text-primary)', fontFamily: "'Inter', sans-serif" }}>
       <SEO 
         title="Help Center & FAQs — SummaMind Studio"
         description="Find answers to frequently asked questions about SummaMind Studio, document uploading, AI summarization, citation grounding, and privacy."
@@ -116,13 +116,13 @@ export const HelpCenterPage: React.FC = () => {
 
       {/* Header */}
       <div style={{ textAlign: 'center', marginBottom: '40px' }}>
-        <div style={{ fontSize: '12px', fontFamily: "'IBM Plex Mono', monospace", color: 'var(--gold)', letterSpacing: '0.15em', textTransform: 'uppercase', marginBottom: '12px' }}>
+        <div style={{ fontSize: '12px', fontFamily: "'IBM Plex Mono', monospace", color: 'var(--accent)', letterSpacing: '0.15em', textTransform: 'uppercase', marginBottom: '12px' }}>
           SUPPORT & KNOWLEDGE BASE
         </div>
-        <h1 style={{ fontFamily: "'Playfair Display', serif", fontSize: '42px', color: 'var(--gold)', margin: '0 0 16px 0', fontWeight: 'normal' }}>
+        <h1 style={{ fontFamily: "'Inter', sans-serif", fontSize: '42px', color: 'var(--accent)', margin: '0 0 16px 0', fontWeight: 'normal' }}>
           Help Center & FAQs
         </h1>
-        <p style={{ fontSize: '16px', color: '#A8C3B8', maxWidth: '600px', margin: '0 auto', lineHeight: '1.6' }}>
+        <p style={{ fontSize: '16px', color: 'var(--text-secondary)', maxWidth: '600px', margin: '0 auto', lineHeight: '1.6' }}>
           How can we help you today? Search our knowledge base or browse questions by category below.
         </p>
 
@@ -135,11 +135,11 @@ export const HelpCenterPage: React.FC = () => {
             onChange={(e) => setSearchQuery(e.target.value)}
             style={{
               width: '100%',
-              background: '#152622',
-              border: '1px solid var(--gold)',
+              background: 'var(--bg-card)',
+              border: '1px solid var(--accent)',
               borderRadius: '30px',
               padding: '14px 24px',
-              color: '#EDE6D6',
+              color: 'var(--text-primary)',
               fontSize: '15px',
               outline: 'none',
               boxShadow: '0 4px 16px rgba(0,0,0,0.3)',
@@ -156,9 +156,9 @@ export const HelpCenterPage: React.FC = () => {
             key={cat}
             onClick={() => setSelectedCategory(cat)}
             style={{
-              background: selectedCategory === cat ? 'var(--gold)' : '#152622',
-              color: selectedCategory === cat ? '#152622' : '#A8C3B8',
-              border: '1px solid ' + (selectedCategory === cat ? 'var(--gold)' : 'var(--border)'),
+              background: selectedCategory === cat ? 'var(--accent)' : 'var(--bg-card)',
+              color: selectedCategory === cat ? 'var(--bg-card)' : 'var(--text-secondary)',
+              border: '1px solid ' + (selectedCategory === cat ? 'var(--accent)' : 'var(--border)'),
               borderRadius: '20px',
               padding: '8px 18px',
               fontSize: '13px',
@@ -175,7 +175,7 @@ export const HelpCenterPage: React.FC = () => {
       {/* Accordion List */}
       <div style={{ maxWidth: '840px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '16px' }}>
         {filteredFaqs.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '48px', background: '#152622', borderRadius: '12px', color: '#7A8E8A' }}>
+          <div style={{ textAlign: 'center', padding: '48px', background: 'var(--bg-card)', borderRadius: '12px', color: 'var(--text-muted)' }}>
             No matching questions found for "{searchQuery}". Try a different keyword or contact support.
           </div>
         ) : (
@@ -185,8 +185,8 @@ export const HelpCenterPage: React.FC = () => {
               <div 
                 key={faq.id}
                 style={{
-                  background: '#152622',
-                  border: '1px solid ' + (isOpen ? 'var(--gold)' : 'var(--border)'),
+                  background: 'var(--bg-card)',
+                  border: '1px solid ' + (isOpen ? 'var(--accent)' : 'var(--border)'),
                   borderRadius: '10px',
                   overflow: 'hidden',
                   transition: 'border-color 0.2s ease'
@@ -200,7 +200,7 @@ export const HelpCenterPage: React.FC = () => {
                     background: 'transparent',
                     border: 'none',
                     textAlign: 'left',
-                    color: '#EDE6D6',
+                    color: 'var(--text-primary)',
                     fontSize: '16px',
                     fontWeight: 600,
                     cursor: 'pointer',
@@ -211,12 +211,12 @@ export const HelpCenterPage: React.FC = () => {
                   }}
                 >
                   <span style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                    <span style={{ fontSize: '11px', fontFamily: "'IBM Plex Mono', monospace", color: 'var(--gold)', background: '#0D1614', padding: '2px 8px', borderRadius: '4px' }}>
+                    <span style={{ fontSize: '11px', fontFamily: "'IBM Plex Mono', monospace", color: 'var(--accent)', background: 'var(--bg-subtle)', padding: '2px 8px', borderRadius: '4px' }}>
                       {faq.category}
                     </span>
                     {faq.question}
                   </span>
-                  <span style={{ fontSize: '18px', color: 'var(--gold)' }}>
+                  <span style={{ fontSize: '18px', color: 'var(--accent)' }}>
                     {isOpen ? '−' : '+'}
                   </span>
                 </button>
@@ -225,7 +225,7 @@ export const HelpCenterPage: React.FC = () => {
                   <div 
                     style={{ 
                       padding: '0 24px 20px 24px', 
-                      color: '#A8C3B8', 
+                      color: 'var(--text-secondary)', 
                       fontSize: '14px', 
                       lineHeight: '1.7',
                       borderTop: '1px solid rgba(237, 230, 214, 0.05)',

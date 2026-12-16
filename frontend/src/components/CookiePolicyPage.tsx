@@ -28,7 +28,7 @@ export const CookiePolicyPage: React.FC = () => {
   };
 
   return (
-    <div style={{ maxWidth: '880px', margin: '0 auto', padding: '40px 24px', color: '#EDE6D6', fontFamily: "'IBM Plex Sans', sans-serif" }}>
+    <div style={{ maxWidth: '880px', margin: '0 auto', padding: '40px 24px', color: 'var(--text-primary)', fontFamily: "'Inter', sans-serif" }}>
       <SEO 
         title="Cookie Policy & Settings — SummaMind Studio"
         description="Learn how SummaMind Studio uses cookies and manage your interactive cookie preferences."
@@ -36,13 +36,13 @@ export const CookiePolicyPage: React.FC = () => {
       />
 
       <div style={{ marginBottom: '40px' }}>
-        <div style={{ fontSize: '12px', fontFamily: "'IBM Plex Mono', monospace", color: 'var(--gold)', letterSpacing: '0.15em', textTransform: 'uppercase', marginBottom: '8px' }}>
+        <div style={{ fontSize: '12px', fontFamily: "'IBM Plex Mono', monospace", color: 'var(--accent)', letterSpacing: '0.15em', textTransform: 'uppercase', marginBottom: '8px' }}>
           PRIVACY CONTROL & PREFERENCES
         </div>
-        <h1 style={{ fontFamily: "'Playfair Display', serif", fontSize: '40px', color: 'var(--gold)', margin: '0 0 12px 0', fontWeight: 'normal' }}>
+        <h1 style={{ fontFamily: "'Inter', sans-serif", fontSize: '40px', color: 'var(--accent)', margin: '0 0 12px 0', fontWeight: 'normal' }}>
           Cookie Policy & Preferences
         </h1>
-        <p style={{ fontSize: '15px', color: '#A8C3B8', maxWidth: '640px', lineHeight: '1.6' }}>
+        <p style={{ fontSize: '15px', color: 'var(--text-secondary)', maxWidth: '640px', lineHeight: '1.6' }}>
           This page explains how SummaMind Studio utilizes cookies and local storage tokens to deliver a secure and smooth Reading Room workspace experience.
         </p>
       </div>
@@ -50,14 +50,14 @@ export const CookiePolicyPage: React.FC = () => {
       {/* Interactive Cookie Preference Card */}
       <div 
         style={{ 
-          background: 'linear-gradient(135deg, #1C2F2B 0%, #152622 100%)', 
-          border: '1px solid var(--gold)', 
+          background: 'linear-gradient(135deg, var(--bg-subtle) 0%, var(--bg-card) 100%)', 
+          border: '1px solid var(--accent)', 
           borderRadius: '12px', 
           padding: '32px',
           marginBottom: '48px'
         }}
       >
-        <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: '24px', color: 'var(--gold)', marginTop: 0, marginBottom: '16px', fontWeight: 'normal' }}>
+        <h2 style={{ fontFamily: "'Inter', sans-serif", fontSize: '24px', color: 'var(--accent)', marginTop: 0, marginBottom: '16px', fontWeight: 'normal' }}>
           Manage Your Cookie Preferences
         </h2>
 
@@ -69,44 +69,44 @@ export const CookiePolicyPage: React.FC = () => {
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', marginBottom: '28px' }}>
           {/* Necessary */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#0D1614', padding: '16px 20px', borderRadius: '8px', border: '1px solid var(--border)' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--bg-subtle)', padding: '16px 20px', borderRadius: '8px', border: '1px solid var(--border)' }}>
             <div>
-              <div style={{ fontWeight: 'bold', fontSize: '15px', color: '#EDE6D6' }}>Essential & Authentication Cookies</div>
-              <div style={{ fontSize: '12px', color: '#A8C3B8', marginTop: '2px' }}>Required for user login sessions, workspace security tokens, and basic page navigation. Cannot be disabled.</div>
+              <div style={{ fontWeight: 'bold', fontSize: '15px', color: 'var(--text-primary)' }}>Essential & Authentication Cookies</div>
+              <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '2px' }}>Required for user login sessions, workspace security tokens, and basic page navigation. Cannot be disabled.</div>
             </div>
-            <span style={{ fontSize: '12px', fontFamily: "'IBM Plex Mono', monospace", background: 'var(--gold)', color: '#152622', padding: '4px 10px', borderRadius: '4px', fontWeight: 'bold' }}>
+            <span style={{ fontSize: '12px', fontFamily: "'IBM Plex Mono', monospace", background: 'var(--accent)', color: 'var(--bg-card)', padding: '4px 10px', borderRadius: '4px', fontWeight: 'bold' }}>
               ALWAYS ACTIVE
             </span>
           </div>
 
           {/* Analytics */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#0D1614', padding: '16px 20px', borderRadius: '8px', border: '1px solid var(--border)' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--bg-subtle)', padding: '16px 20px', borderRadius: '8px', border: '1px solid var(--border)' }}>
             <div>
-              <div style={{ fontWeight: 'bold', fontSize: '15px', color: '#EDE6D6' }}>Performance & Analytics Cookies</div>
-              <div style={{ fontSize: '12px', color: '#A8C3B8', marginTop: '2px' }}>Help us measure application load speeds, API latency, and document processing efficiency.</div>
+              <div style={{ fontWeight: 'bold', fontSize: '15px', color: 'var(--text-primary)' }}>Performance & Analytics Cookies</div>
+              <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '2px' }}>Help us measure application load speeds, API latency, and document processing efficiency.</div>
             </div>
             <label style={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }}>
               <input 
                 type="checkbox" 
                 checked={preferences.analytics}
                 onChange={(e) => setPreferences({ ...preferences, analytics: e.target.checked })}
-                style={{ width: '18px', height: '18px', accentColor: 'var(--gold)', cursor: 'pointer' }}
+                style={{ width: '18px', height: '18px', accentColor: 'var(--accent)', cursor: 'pointer' }}
               />
             </label>
           </div>
 
           {/* Functional */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#0D1614', padding: '16px 20px', borderRadius: '8px', border: '1px solid var(--border)' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--bg-subtle)', padding: '16px 20px', borderRadius: '8px', border: '1px solid var(--border)' }}>
             <div>
-              <div style={{ fontWeight: 'bold', fontSize: '15px', color: '#EDE6D6' }}>Functional & Workspace Preference Cookies</div>
-              <div style={{ fontSize: '12px', color: '#A8C3B8', marginTop: '2px' }}>Remembers your chosen AI model router (e.g. GPT-4.1 vs Claude Sonnet 5) and custom user display options.</div>
+              <div style={{ fontWeight: 'bold', fontSize: '15px', color: 'var(--text-primary)' }}>Functional & Workspace Preference Cookies</div>
+              <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '2px' }}>Remembers your chosen AI model router (e.g. GPT-4.1 vs Claude Sonnet 5) and custom user display options.</div>
             </div>
             <label style={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }}>
               <input 
                 type="checkbox" 
                 checked={preferences.functional}
                 onChange={(e) => setPreferences({ ...preferences, functional: e.target.checked })}
-                style={{ width: '18px', height: '18px', accentColor: 'var(--gold)', cursor: 'pointer' }}
+                style={{ width: '18px', height: '18px', accentColor: 'var(--accent)', cursor: 'pointer' }}
               />
             </label>
           </div>
@@ -115,8 +115,8 @@ export const CookiePolicyPage: React.FC = () => {
         <button 
           onClick={handleSave}
           style={{
-            background: 'var(--gold)',
-            color: '#152622',
+            background: 'var(--accent)',
+            color: 'var(--bg-card)',
             border: 'none',
             borderRadius: '6px',
             padding: '12px 28px',
@@ -133,8 +133,8 @@ export const CookiePolicyPage: React.FC = () => {
       </div>
 
       {/* Breakdown Explanations */}
-      <div style={{ background: '#152622', border: '1px solid var(--border)', borderRadius: '12px', padding: '32px', lineHeight: '1.7', fontSize: '14px', color: '#A8C3B8' }}>
-        <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: '22px', color: 'var(--gold)', marginTop: 0, marginBottom: '12px', fontWeight: 'normal' }}>
+      <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: '12px', padding: '32px', lineHeight: '1.7', fontSize: '14px', color: 'var(--text-secondary)' }}>
+        <h2 style={{ fontFamily: "'Inter', sans-serif", fontSize: '22px', color: 'var(--accent)', marginTop: 0, marginBottom: '12px', fontWeight: 'normal' }}>
           Understanding Cookies & Web Tokens
         </h2>
         <p>

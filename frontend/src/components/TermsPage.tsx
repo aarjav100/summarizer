@@ -3,7 +3,7 @@ import { SEO } from './SEO';
 
 export const TermsPage: React.FC = () => {
   return (
-    <div style={{ maxWidth: '880px', margin: '0 auto', padding: '40px 24px', color: '#EDE6D6', fontFamily: "'IBM Plex Sans', sans-serif" }}>
+    <div style={{ maxWidth: '880px', margin: '0 auto', padding: '40px 24px', color: 'var(--text-primary)', fontFamily: "'Inter', sans-serif" }}>
       <SEO
         title="Terms & Conditions — SummaMind Studio"
         description="Review the Terms & Conditions governing the use of SummaMind Studio multimodal document intelligence services."
@@ -11,23 +11,23 @@ export const TermsPage: React.FC = () => {
       />
 
       <div style={{ marginBottom: '40px' }}>
-        <div style={{ fontSize: '12px', fontFamily: "'IBM Plex Mono', monospace", color: 'var(--gold)', letterSpacing: '0.15em', textTransform: 'uppercase', marginBottom: '8px' }}>
+        <div style={{ fontSize: '12px', fontFamily: "'IBM Plex Mono', monospace", color: 'var(--accent)', letterSpacing: '0.15em', textTransform: 'uppercase', marginBottom: '8px' }}>
           SERVICE AGREEMENT
         </div>
-        <h1 style={{ fontFamily: "'Playfair Display', serif", fontSize: '40px', color: 'var(--gold)', margin: '0 0 12px 0', fontWeight: 'normal' }}>
+        <h1 style={{ fontFamily: "'Inter', sans-serif", fontSize: '40px', color: 'var(--accent)', margin: '0 0 12px 0', fontWeight: 'normal' }}>
           Terms & Conditions
         </h1>
-        <p style={{ fontSize: '13px', color: '#7A8E8A', fontFamily: "'IBM Plex Mono', monospace" }}>
+        <p style={{ fontSize: '13px', color: 'var(--text-muted)', fontFamily: "'IBM Plex Mono', monospace" }}>
           LAST UPDATED: AUGUST 1, 2026
         </p>
-        <p style={{ fontSize: '14px', color: '#A8C3B8', lineHeight: '1.7', margin: '16px 0 0 0' }}>
-          These Terms & Conditions ("Terms") constitute a legally binding agreement between you ("User") and SummaMind Studio ("Company," "we," "us," or "our") governing your access to and use of the SummaMind Studio platform, available at <a href="https://summamind.shop" style={{ color: 'var(--gold)' }}>summamind.shop</a>, including all associated features, tools, APIs, and content (collectively, the "Service"). Please read these Terms carefully before using the Service.
+        <p style={{ fontSize: '14px', color: 'var(--text-secondary)', lineHeight: '1.7', margin: '16px 0 0 0' }}>
+          These Terms & Conditions ("Terms") constitute a legally binding agreement between you ("User") and SummaMind Studio ("Company," "we," "us," or "our") governing your access to and use of the SummaMind Studio platform, available at <a href="https://summamind.shop" style={{ color: 'var(--accent)' }}>summamind.shop</a>, including all associated features, tools, APIs, and content (collectively, the "Service"). Please read these Terms carefully before using the Service.
         </p>
       </div>
 
       <div
         style={{
-          background: '#152622',
+          background: 'var(--bg-card)',
           border: '1px solid var(--border)',
           borderRadius: '12px',
           padding: '36px',
@@ -36,11 +36,11 @@ export const TermsPage: React.FC = () => {
           gap: '28px',
           lineHeight: '1.7',
           fontSize: '14px',
-          color: '#A8C3B8'
+          color: 'var(--text-secondary)'
         }}
       >
         <section>
-          <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: '20px', color: 'var(--gold)', marginTop: 0, marginBottom: '12px', fontWeight: 'normal' }}>
+          <h2 style={{ fontFamily: "'Inter', sans-serif", fontSize: '20px', color: 'var(--accent)', marginTop: 0, marginBottom: '12px', fontWeight: 'normal' }}>
             1. Acceptance of Terms
           </h2>
           <p>
@@ -49,7 +49,7 @@ export const TermsPage: React.FC = () => {
         </section>
 
         <section>
-          <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: '20px', color: 'var(--gold)', marginTop: 0, marginBottom: '12px', fontWeight: 'normal' }}>
+          <h2 style={{ fontFamily: "'Inter', sans-serif", fontSize: '20px', color: 'var(--accent)', marginTop: 0, marginBottom: '12px', fontWeight: 'normal' }}>
             2. Permitted Use & User Responsibilities
           </h2>
           <p>
@@ -68,7 +68,7 @@ export const TermsPage: React.FC = () => {
         </section>
 
         <section>
-          <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: '20px', color: 'var(--gold)', marginTop: 0, marginBottom: '12px', fontWeight: 'normal' }}>
+          <h2 style={{ fontFamily: "'Inter', sans-serif", fontSize: '20px', color: 'var(--accent)', marginTop: 0, marginBottom: '12px', fontWeight: 'normal' }}>
             3. Intellectual Property Rights
           </h2>
           <p>
@@ -80,7 +80,7 @@ export const TermsPage: React.FC = () => {
         </section>
 
         <section>
-          <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: '20px', color: 'var(--gold)', marginTop: 0, marginBottom: '12px', fontWeight: 'normal' }}>
+          <h2 style={{ fontFamily: "'Inter', sans-serif", fontSize: '20px', color: 'var(--accent)', marginTop: 0, marginBottom: '12px', fontWeight: 'normal' }}>
             4. AI Model Output & Limitation of Liability
           </h2>
           <p>
@@ -92,7 +92,7 @@ export const TermsPage: React.FC = () => {
         </section>
 
         <section>
-          <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: '20px', color: 'var(--gold)', marginTop: 0, marginBottom: '12px', fontWeight: 'normal' }}>
+          <h2 style={{ fontFamily: "'Inter', sans-serif", fontSize: '20px', color: 'var(--accent)', marginTop: 0, marginBottom: '12px', fontWeight: 'normal' }}>
             5. Governing Law & Jurisdiction
           </h2>
           <p>
@@ -101,22 +101,22 @@ export const TermsPage: React.FC = () => {
         </section>
 
         <section>
-          <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: '20px', color: 'var(--gold)', marginTop: 0, marginBottom: '12px', fontWeight: 'normal' }}>
+          <h2 style={{ fontFamily: "'Inter', sans-serif", fontSize: '20px', color: 'var(--accent)', marginTop: 0, marginBottom: '12px', fontWeight: 'normal' }}>
             6. Dispute Resolution & Arbitration
           </h2>
           <p>
-            In the event of any dispute, claim, or controversy arising out of or relating to these Terms, or the breach, termination, enforcement, interpretation, or validity thereof, including the determination of the scope or applicability of this agreement to arbitrate, the parties agree to first attempt to resolve the dispute informally by contacting <a href="mailto:support@summamind.shop" style={{ color: 'var(--gold)' }}>support@summamind.shop</a> and providing a written description of the dispute.
+            In the event of any dispute, claim, or controversy arising out of or relating to these Terms, or the breach, termination, enforcement, interpretation, or validity thereof, including the determination of the scope or applicability of this agreement to arbitrate, the parties agree to first attempt to resolve the dispute informally by contacting <a href="mailto:support@summamind.shop" style={{ color: 'var(--accent)' }}>support@summamind.shop</a> and providing a written description of the dispute.
           </p>
           <p style={{ marginTop: '12px' }}>
             If the dispute is not resolved within thirty (30) days of informal notice, you and SummaMind Studio agree to resolve the dispute through binding arbitration before a single arbitrator under the rules of the American Arbitration Association (AAA). The arbitration shall take place in San Francisco, California, or via videoconference if mutually agreed. Each party shall bear its own costs of arbitration, and the arbitrator's fees shall be shared equally. Notwithstanding the foregoing, either party may seek injunctive or other equitable relief in a court of competent jurisdiction to prevent irreparable harm.
           </p>
           <p style={{ marginTop: '12px' }}>
-            <strong style={{ color: '#EDE6D6' }}>Class Action Waiver:</strong> All claims must be brought in the parties' individual capacity and not as a plaintiff or class member in any purported class or representative proceeding.
+            <strong style={{ color: 'var(--text-primary)' }}>Class Action Waiver:</strong> All claims must be brought in the parties' individual capacity and not as a plaintiff or class member in any purported class or representative proceeding.
           </p>
         </section>
 
         <section>
-          <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: '20px', color: 'var(--gold)', marginTop: 0, marginBottom: '12px', fontWeight: 'normal' }}>
+          <h2 style={{ fontFamily: "'Inter', sans-serif", fontSize: '20px', color: 'var(--accent)', marginTop: 0, marginBottom: '12px', fontWeight: 'normal' }}>
             7. Modifications to the Service
           </h2>
           <p>
@@ -134,11 +134,11 @@ export const TermsPage: React.FC = () => {
         </section>
 
         <section>
-          <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: '20px', color: 'var(--gold)', marginTop: 0, marginBottom: '12px', fontWeight: 'normal' }}>
+          <h2 style={{ fontFamily: "'Inter', sans-serif", fontSize: '20px', color: 'var(--accent)', marginTop: 0, marginBottom: '12px', fontWeight: 'normal' }}>
             8. Accessibility & Compliance Statement
           </h2>
           <p>
-            SummaMind Studio is committed to ensuring the Service is accessible to users with disabilities to the greatest extent reasonably practicable. We strive to conform to the Web Content Accessibility Guidelines (WCAG) 2.1 Level AA standards. If you experience any accessibility barriers while using our Service, please notify us at <a href="mailto:support@summamind.shop" style={{ color: 'var(--gold)' }}>support@summamind.shop</a> so we may address them promptly.
+            SummaMind Studio is committed to ensuring the Service is accessible to users with disabilities to the greatest extent reasonably practicable. We strive to conform to the Web Content Accessibility Guidelines (WCAG) 2.1 Level AA standards. If you experience any accessibility barriers while using our Service, please notify us at <a href="mailto:support@summamind.shop" style={{ color: 'var(--accent)' }}>support@summamind.shop</a> so we may address them promptly.
           </p>
           <p style={{ marginTop: '12px' }}>
             We are committed to operating in compliance with all applicable laws and regulations, including but not limited to the Americans with Disabilities Act (ADA), the General Data Protection Regulation (GDPR) for European users, and the California Consumer Privacy Act (CCPA) for California residents. For compliance inquiries, please contact our legal team at the email address above.
@@ -146,16 +146,16 @@ export const TermsPage: React.FC = () => {
         </section>
 
         <section>
-          <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: '20px', color: 'var(--gold)', marginTop: 0, marginBottom: '12px', fontWeight: 'normal' }}>
+          <h2 style={{ fontFamily: "'Inter', sans-serif", fontSize: '20px', color: 'var(--accent)', marginTop: 0, marginBottom: '12px', fontWeight: 'normal' }}>
             9. Contact Information
           </h2>
           <p>
             For questions, concerns, or legal notices regarding these Terms & Conditions, please contact:
           </p>
           <ul style={{ paddingLeft: '20px', margin: '8px 0', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-            <li><strong style={{ color: '#EDE6D6' }}>Email:</strong> <a href="mailto:support@summamind.shop" style={{ color: 'var(--gold)' }}>support@summamind.shop</a></li>
-            <li><strong style={{ color: '#EDE6D6' }}>Mailing Address:</strong> SummaMind Studio Labs, 100 Tech Plaza Suite 400, San Francisco, CA 94107</li>
-            <li><strong style={{ color: '#EDE6D6' }}>Response Time:</strong> Legal notices acknowledged within 5 business days.</li>
+            <li><strong style={{ color: 'var(--text-primary)' }}>Email:</strong> <a href="mailto:support@summamind.shop" style={{ color: 'var(--accent)' }}>support@summamind.shop</a></li>
+            <li><strong style={{ color: 'var(--text-primary)' }}>Mailing Address:</strong> SummaMind Studio Labs, 100 Tech Plaza Suite 400, San Francisco, CA 94107</li>
+            <li><strong style={{ color: 'var(--text-primary)' }}>Response Time:</strong> Legal notices acknowledged within 5 business days.</li>
           </ul>
         </section>
       </div>

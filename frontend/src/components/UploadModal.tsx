@@ -138,15 +138,16 @@ export const UploadModal: React.FC<UploadModalProps> = ({
       }}
     >
       <div
-        style={{
-          width: '100%',
-          maxWidth: '560px',
-          background: 'var(--panel)',
-          border: '2px solid var(--border)',
-          borderRadius: '8px',
-          boxShadow: '0 10px 40px rgba(0,0,0,0.5)',
-          overflow: 'hidden'
-        }}
+          style={{
+            width: '100%',
+            maxWidth: '560px',
+            background: 'var(--bg-card)',
+            border: '1px solid var(--border)',
+            borderRadius: '14px',
+            boxShadow: '0 20px 50px rgba(15, 23, 42, 0.25)',
+            overflow: 'hidden',
+            fontFamily: "'Inter', sans-serif",
+          }}
       >
         {/* Modal Head */}
         <div
@@ -162,8 +163,7 @@ export const UploadModal: React.FC<UploadModalProps> = ({
           <div className="flex items-center gap-2">
             <span style={{ fontSize: '20px' }}>📥</span>
             <span
-              className="serif"
-              style={{ fontSize: '18px', fontWeight: 'bold', color: '#EDE6D6' }}
+              style={{ fontSize: '17px', fontWeight: 700, color: 'var(--text-primary)' }}
             >
               Add New Document Source
             </span>
@@ -173,7 +173,7 @@ export const UploadModal: React.FC<UploadModalProps> = ({
             style={{
               background: 'none',
               border: 'none',
-              color: '#7A8E8A',
+              color: 'var(--text-muted)',
               fontSize: '18px',
               cursor: 'pointer'
             }}
@@ -186,7 +186,7 @@ export const UploadModal: React.FC<UploadModalProps> = ({
         <div
           style={{
             display: 'flex',
-            background: '#0C1513',
+            background: 'var(--bg-subtle)',
             borderBottom: '1px solid var(--border)',
             padding: '4px'
           }}
@@ -197,10 +197,10 @@ export const UploadModal: React.FC<UploadModalProps> = ({
               flex: 1,
               padding: '10px',
               border: 'none',
-              background: activeTab === 'file' ? 'var(--panel)' : 'transparent',
-              color: activeTab === 'file' ? 'var(--gold)' : '#7A8E8A',
-              fontWeight: 'bold',
-              fontFamily: 'sans-serif',
+              borderRadius: '6px',
+              background: activeTab === 'file' ? 'var(--bg-card)' : 'transparent',
+              color: activeTab === 'file' ? 'var(--accent)' : 'var(--text-muted)',
+              fontWeight: 600,
               fontSize: '12px',
               cursor: 'pointer'
             }}
@@ -216,10 +216,10 @@ export const UploadModal: React.FC<UploadModalProps> = ({
               flex: 1,
               padding: '10px',
               border: 'none',
-              background: activeTab === 'url' ? 'var(--panel)' : 'transparent',
-              color: activeTab === 'url' ? 'var(--gold)' : '#7A8E8A',
-              fontWeight: 'bold',
-              fontFamily: 'sans-serif',
+              borderRadius: '6px',
+              background: activeTab === 'url' ? 'var(--bg-card)' : 'transparent',
+              color: activeTab === 'url' ? 'var(--accent)' : 'var(--text-muted)',
+              fontWeight: 600,
               fontSize: '12px',
               cursor: 'pointer'
             }}
@@ -235,10 +235,10 @@ export const UploadModal: React.FC<UploadModalProps> = ({
               flex: 1,
               padding: '10px',
               border: 'none',
-              background: activeTab === 'text' ? 'var(--panel)' : 'transparent',
-              color: activeTab === 'text' ? 'var(--gold)' : '#7A8E8A',
-              fontWeight: 'bold',
-              fontFamily: 'sans-serif',
+              borderRadius: '6px',
+              background: activeTab === 'text' ? 'var(--bg-card)' : 'transparent',
+              color: activeTab === 'text' ? 'var(--accent)' : 'var(--text-muted)',
+              fontWeight: 600,
               fontSize: '12px',
               cursor: 'pointer'
             }}
@@ -257,9 +257,9 @@ export const UploadModal: React.FC<UploadModalProps> = ({
               onDrop={handleDrop}
               onClick={() => fileInputRef.current?.click()}
               style={{
-                border: dragActive ? '2px dashed var(--gold)' : '2px dashed var(--border)',
-                background: dragActive ? 'rgba(184, 150, 110, 0.05)' : '#0C1513',
-                borderRadius: '6px',
+                border: dragActive ? '2px dashed var(--accent)' : '2px dashed var(--border)',
+                background: dragActive ? 'var(--accent-soft)' : 'var(--bg-subtle)',
+                borderRadius: '10px',
                 padding: '36px 20px',
                 textAlign: 'center',
                 cursor: 'pointer'
@@ -276,10 +276,10 @@ export const UploadModal: React.FC<UploadModalProps> = ({
               {selectedFile ? (
                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
                   <span style={{ fontSize: '32px' }}>✅</span>
-                  <span className="mono" style={{ fontSize: '13.5px', color: '#EDE6D6', fontWeight: 'bold' }}>
+                  <span className="mono" style={{ fontSize: '13.5px', color: 'var(--text-primary)', fontWeight: 'bold' }}>
                     {selectedFile.name}
                   </span>
-                  <span className="mono" style={{ fontSize: '11px', color: '#7A8E8A' }}>
+                  <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
                     {(selectedFile.size / 1024 / 1024).toFixed(2)} MB
                   </span>
                 </div>
@@ -287,28 +287,28 @@ export const UploadModal: React.FC<UploadModalProps> = ({
                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '10px' }}>
                   <span style={{ fontSize: '32px' }}>📂</span>
                   <div>
-                    <span style={{ fontSize: '13.5px', fontWeight: 'bold', color: '#EDE6D6', display: 'block' }}>
+                    <span style={{ fontSize: '13.5px', fontWeight: 600, color: 'var(--text-primary)', display: 'block' }}>
                       Drag and drop your file here
                     </span>
-                    <span style={{ fontSize: '11px', color: '#7A8E8A', display: 'block', marginTop: '4px' }}>
+                    <span style={{ fontSize: '11.5px', color: 'var(--text-muted)', display: 'block', marginTop: '4px' }}>
                       Supports PDFs, PNG, JPG, MP3, WAV, MP4 (Up to 50MB)
                     </span>
                   </div>
                   <button
                     type="button"
                     style={{
-                      background: 'var(--panel)',
+                      background: 'var(--bg-card)',
                       border: '1px solid var(--border)',
                       padding: '6px 16px',
-                      color: 'var(--gold)',
-                      fontSize: '11.5px',
-                      fontWeight: 'bold',
-                      borderRadius: '4px',
+                      color: 'var(--accent)',
+                      fontSize: '12px',
+                      fontWeight: 600,
+                      borderRadius: '6px',
                       marginTop: '4px',
                       cursor: 'pointer'
                     }}
                   >
-                    Browse Local Storage
+                    Browse Files
                   </button>
                 </div>
               )}
@@ -317,7 +317,7 @@ export const UploadModal: React.FC<UploadModalProps> = ({
 
           {activeTab === 'url' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              <label className="mono" style={{ fontSize: '11px', color: '#7A8E8A', fontWeight: 'bold' }}>
+              <label style={{ fontSize: '12px', color: 'var(--text-muted)', fontWeight: 600 }}>
                 WEB ADDRESS / URL SOURCE
               </label>
               <input
@@ -327,25 +327,25 @@ export const UploadModal: React.FC<UploadModalProps> = ({
                 value={urlInput}
                 onChange={(e) => setUrlInput(e.target.value)}
                 style={{
-                  background: '#0C1513',
+                  background: 'var(--bg-subtle)',
                   border: '1px solid var(--border)',
-                  color: '#EDE6D6',
-                  padding: '12px 16px',
-                  borderRadius: '4px',
+                  color: 'var(--text-primary)',
+                  padding: '12px 14px',
+                  borderRadius: '8px',
                   fontSize: '13.5px',
                   outline: 'none'
                 }}
               />
-              <span style={{ fontSize: '11px', color: '#7A8E8A', lineHeight: '1.4' }}>
-                The archivist will crawl the address, extract semantic text, and generate vector embeddings.
+              <span style={{ fontSize: '11.5px', color: 'var(--text-muted)', lineHeight: '1.4' }}>
+                Extracts page text and prepares it for summarization and Q&amp;A.
               </span>
             </div>
           )}
 
           {activeTab === 'text' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              <label className="mono" style={{ fontSize: '11px', color: '#7A8E8A', fontWeight: 'bold' }}>
-                RAW NOTE MANUSCRIPT
+              <label style={{ fontSize: '12px', color: 'var(--text-muted)', fontWeight: 600 }}>
+                RAW TEXT / NOTES
               </label>
               <textarea
                 rows={6}
@@ -354,14 +354,14 @@ export const UploadModal: React.FC<UploadModalProps> = ({
                 value={textInput}
                 onChange={(e) => setTextInput(e.target.value)}
                 style={{
-                  background: '#0C1513',
+                  background: 'var(--bg-subtle)',
                   border: '1px solid var(--border)',
-                  color: '#EDE6D6',
-                  padding: '12px 16px',
-                  borderRadius: '4px',
+                  color: 'var(--text-primary)',
+                  padding: '12px 14px',
+                  borderRadius: '8px',
                   fontSize: '13.5px',
                   outline: 'none',
-                  fontFamily: 'monospace',
+                  fontFamily: "'Inter', sans-serif",
                   resize: 'none'
                 }}
               />
@@ -369,7 +369,7 @@ export const UploadModal: React.FC<UploadModalProps> = ({
           )}
 
           {/* Data Retention Notice */}
-          <div style={{ marginTop: '16px', fontSize: '11px', color: '#7A8E8A', fontFamily: "'IBM Plex Mono', monospace", display: 'flex', alignItems: 'center', gap: '6px' }}>
+          <div style={{ marginTop: '16px', fontSize: '11.5px', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '6px' }}>
             <span>🔒</span>
             <span>Uploaded files and related processing data are automatically deleted after 15 days.</span>
           </div>
@@ -390,10 +390,12 @@ export const UploadModal: React.FC<UploadModalProps> = ({
               onClick={onClose}
               style={{
                 background: 'transparent',
-                border: 'none',
-                color: '#7A8E8A',
-                fontSize: '12.5px',
-                fontWeight: 'bold',
+                border: '1px solid var(--border)',
+                borderRadius: '8px',
+                padding: '8px 16px',
+                color: 'var(--text-muted)',
+                fontSize: '13px',
+                fontWeight: 600,
                 cursor: 'pointer'
               }}
             >
@@ -402,12 +404,19 @@ export const UploadModal: React.FC<UploadModalProps> = ({
             <button
               type="submit"
               disabled={isUploading || (activeTab === 'file' && !selectedFile)}
-              className="btn-primary"
               style={{
+                background: 'var(--accent)',
+                color: '#FFFFFF',
+                border: 'none',
+                borderRadius: '8px',
+                padding: '8px 18px',
+                fontSize: '13px',
+                fontWeight: 600,
+                cursor: isUploading || (activeTab === 'file' && !selectedFile) ? 'not-allowed' : 'pointer',
                 opacity: isUploading || (activeTab === 'file' && !selectedFile) ? 0.5 : 1
               }}
             >
-              {isUploading ? 'INDEXING SOURCE...' : 'ADD TO DRAWER'}
+              {isUploading ? 'Uploading...' : 'Upload & Summarize'}
             </button>
           </div>
         </form>

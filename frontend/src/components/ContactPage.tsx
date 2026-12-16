@@ -50,7 +50,7 @@ export const ContactPage: React.FC = () => {
   };
 
   return (
-    <div style={{ maxWidth: '1080px', margin: '0 auto', padding: '40px 24px', color: '#EDE6D6', fontFamily: "'IBM Plex Sans', sans-serif" }}>
+    <div style={{ maxWidth: '1080px', margin: '0 auto', padding: '40px 24px', color: 'var(--text-primary)', fontFamily: "'Inter', sans-serif" }}>
       <SEO 
         title="Contact Us — SummaMind Studio"
         description="Get in touch with SummaMind Studio. Contact our support and technical engineering team for inquiries, enterprise integrations, or feedback."
@@ -59,13 +59,13 @@ export const ContactPage: React.FC = () => {
 
       {/* Header */}
       <div style={{ textAlign: 'center', marginBottom: '48px' }}>
-        <div style={{ fontSize: '12px', fontFamily: "'IBM Plex Mono', monospace", color: 'var(--gold)', letterSpacing: '0.15em', textTransform: 'uppercase', marginBottom: '12px' }}>
+        <div style={{ fontSize: '12px', fontFamily: "'IBM Plex Mono', monospace", color: 'var(--accent)', letterSpacing: '0.15em', textTransform: 'uppercase', marginBottom: '12px' }}>
           REACH OUR TEAM
         </div>
-        <h1 style={{ fontFamily: "'Playfair Display', serif", fontSize: '42px', color: 'var(--gold)', margin: '0 0 16px 0', fontWeight: 'normal' }}>
+        <h1 style={{ fontFamily: "'Inter', sans-serif", fontSize: '42px', color: 'var(--accent)', margin: '0 0 16px 0', fontWeight: 'normal' }}>
           Contact SummaMind Studio
         </h1>
-        <p style={{ fontSize: '16px', color: '#A8C3B8', maxWidth: '600px', margin: '0 auto', lineHeight: '1.6' }}>
+        <p style={{ fontSize: '16px', color: 'var(--text-secondary)', maxWidth: '600px', margin: '0 auto', lineHeight: '1.6' }}>
           Have questions about our AI summarizer, custom Enterprise API deployment, or feedback? Send us a message below.
         </p>
       </div>
@@ -74,14 +74,14 @@ export const ContactPage: React.FC = () => {
         {/* Left Column: Contact Form */}
         <div 
           style={{ 
-            background: '#152622', 
+            background: 'var(--bg-card)', 
             border: '1px solid var(--border)', 
             borderRadius: '12px', 
             padding: '32px',
             boxShadow: '0 4px 20px rgba(0,0,0,0.2)'
           }}
         >
-          <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: '24px', color: 'var(--gold)', marginTop: 0, marginBottom: '20px', fontWeight: 'normal' }}>
+          <h2 style={{ fontFamily: "'Inter', sans-serif", fontSize: '24px', color: 'var(--accent)', marginTop: 0, marginBottom: '20px', fontWeight: 'normal' }}>
             Send Us a Message
           </h2>
 
@@ -99,7 +99,7 @@ export const ContactPage: React.FC = () => {
 
           <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
             <div>
-              <label style={{ display: 'block', fontSize: '12px', fontFamily: "'IBM Plex Mono', monospace", color: '#A8C3B8', marginBottom: '6px' }}>
+              <label style={{ display: 'block', fontSize: '12px', fontFamily: "'IBM Plex Mono', monospace", color: 'var(--text-secondary)', marginBottom: '6px' }}>
                 YOUR FULL NAME *
               </label>
               <input 
@@ -109,11 +109,11 @@ export const ContactPage: React.FC = () => {
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                 style={{
                   width: '100%',
-                  background: '#0D1614',
+                  background: 'var(--bg-subtle)',
                   border: '1px solid var(--border)',
                   borderRadius: '6px',
                   padding: '12px',
-                  color: '#EDE6D6',
+                  color: 'var(--text-primary)',
                   fontSize: '14px',
                   outline: 'none',
                   boxSizing: 'border-box'
@@ -122,7 +122,7 @@ export const ContactPage: React.FC = () => {
             </div>
 
             <div>
-              <label style={{ display: 'block', fontSize: '12px', fontFamily: "'IBM Plex Mono', monospace", color: '#A8C3B8', marginBottom: '6px' }}>
+              <label style={{ display: 'block', fontSize: '12px', fontFamily: "'IBM Plex Mono', monospace", color: 'var(--text-secondary)', marginBottom: '6px' }}>
                 EMAIL ADDRESS *
               </label>
               <input 
@@ -132,11 +132,11 @@ export const ContactPage: React.FC = () => {
                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                 style={{
                   width: '100%',
-                  background: '#0D1614',
+                  background: 'var(--bg-subtle)',
                   border: '1px solid var(--border)',
                   borderRadius: '6px',
                   padding: '12px',
-                  color: '#EDE6D6',
+                  color: 'var(--text-primary)',
                   fontSize: '14px',
                   outline: 'none',
                   boxSizing: 'border-box'
@@ -145,7 +145,7 @@ export const ContactPage: React.FC = () => {
             </div>
 
             <div>
-              <label style={{ display: 'block', fontSize: '12px', fontFamily: "'IBM Plex Mono', monospace", color: '#A8C3B8', marginBottom: '6px' }}>
+              <label style={{ display: 'block', fontSize: '12px', fontFamily: "'IBM Plex Mono', monospace", color: 'var(--text-secondary)', marginBottom: '6px' }}>
                 SUBJECT *
               </label>
               <input 
@@ -155,11 +155,11 @@ export const ContactPage: React.FC = () => {
                 onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
                 style={{
                   width: '100%',
-                  background: '#0D1614',
+                  background: 'var(--bg-subtle)',
                   border: '1px solid var(--border)',
                   borderRadius: '6px',
                   padding: '12px',
-                  color: '#EDE6D6',
+                  color: 'var(--text-primary)',
                   fontSize: '14px',
                   outline: 'none',
                   boxSizing: 'border-box'
@@ -168,7 +168,7 @@ export const ContactPage: React.FC = () => {
             </div>
 
             <div>
-              <label style={{ display: 'block', fontSize: '12px', fontFamily: "'IBM Plex Mono', monospace", color: '#A8C3B8', marginBottom: '6px' }}>
+              <label style={{ display: 'block', fontSize: '12px', fontFamily: "'IBM Plex Mono', monospace", color: 'var(--text-secondary)', marginBottom: '6px' }}>
                 YOUR MESSAGE *
               </label>
               <textarea 
@@ -178,11 +178,11 @@ export const ContactPage: React.FC = () => {
                 onChange={(e) => setFormData({ ...formData, message: e.target.value })}
                 style={{
                   width: '100%',
-                  background: '#0D1614',
+                  background: 'var(--bg-subtle)',
                   border: '1px solid var(--border)',
                   borderRadius: '6px',
                   padding: '12px',
-                  color: '#EDE6D6',
+                  color: 'var(--text-primary)',
                   fontSize: '14px',
                   outline: 'none',
                   resize: 'vertical',
@@ -194,8 +194,8 @@ export const ContactPage: React.FC = () => {
             <button 
               type="submit"
               style={{
-                background: 'var(--gold)',
-                color: '#152622',
+                background: 'var(--accent)',
+                color: 'var(--bg-card)',
                 border: 'none',
                 borderRadius: '6px',
                 padding: '14px',
@@ -218,27 +218,27 @@ export const ContactPage: React.FC = () => {
           {/* Info Card */}
           <div 
             style={{ 
-              background: '#152622', 
+              background: 'var(--bg-card)', 
               border: '1px solid var(--border)', 
               borderRadius: '12px', 
               padding: '32px' 
             }}
           >
-            <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: '24px', color: 'var(--gold)', marginTop: 0, marginBottom: '20px', fontWeight: 'normal' }}>
+            <h2 style={{ fontFamily: "'Inter', sans-serif", fontSize: '24px', color: 'var(--accent)', marginTop: 0, marginBottom: '20px', fontWeight: 'normal' }}>
               Direct Contact Details
             </h2>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', fontSize: '14px' }}>
               <div>
-                <div style={{ color: '#7A8E8A', fontSize: '11px', fontFamily: "'IBM Plex Mono', monospace" }}>OFFICIAL EMAIL</div>
-                <a href="mailto:support@summamind.shop" style={{ color: 'var(--gold)', textDecoration: 'none', fontWeight: 'bold' }}>
+                <div style={{ color: 'var(--text-muted)', fontSize: '11px', fontFamily: "'IBM Plex Mono', monospace" }}>OFFICIAL EMAIL</div>
+                <a href="mailto:support@summamind.shop" style={{ color: 'var(--accent)', textDecoration: 'none', fontWeight: 'bold' }}>
                   support@summamind.shop
                 </a>
               </div>
 
               <div>
-                <div style={{ color: '#7A8E8A', fontSize: '11px', fontFamily: "'IBM Plex Mono', monospace" }}>HEADQUARTERS LOCATION</div>
-                <div style={{ color: '#EDE6D6', marginTop: '2px' }}>
+                <div style={{ color: 'var(--text-muted)', fontSize: '11px', fontFamily: "'IBM Plex Mono', monospace" }}>HEADQUARTERS LOCATION</div>
+                <div style={{ color: 'var(--text-primary)', marginTop: '2px' }}>
                   SummaMind Studio Labs<br />
                   100 Tech Plaza, Suite 400<br />
                   San Francisco, CA 94107
@@ -246,15 +246,15 @@ export const ContactPage: React.FC = () => {
               </div>
 
               <div>
-                <div style={{ color: '#7A8E8A', fontSize: '11px', fontFamily: "'IBM Plex Mono', monospace", marginBottom: '6px' }}>SOCIAL NETWORK CHANNELS</div>
+                <div style={{ color: 'var(--text-muted)', fontSize: '11px', fontFamily: "'IBM Plex Mono', monospace", marginBottom: '6px' }}>SOCIAL NETWORK CHANNELS</div>
                 <div style={{ display: 'flex', gap: '12px' }}>
-                  <a href="https://twitter.com" target="_blank" rel="noreferrer" style={{ background: '#0D1614', border: '1px solid var(--border)', padding: '6px 12px', borderRadius: '4px', color: '#A8C3B8', textDecoration: 'none', fontSize: '12px' }}>
+                  <a href="https://twitter.com" target="_blank" rel="noreferrer" style={{ background: 'var(--bg-subtle)', border: '1px solid var(--border)', padding: '6px 12px', borderRadius: '4px', color: 'var(--text-secondary)', textDecoration: 'none', fontSize: '12px' }}>
                     𝕏 Twitter / X
                   </a>
-                  <a href="https://linkedin.com" target="_blank" rel="noreferrer" style={{ background: '#0D1614', border: '1px solid var(--border)', padding: '6px 12px', borderRadius: '4px', color: '#A8C3B8', textDecoration: 'none', fontSize: '12px' }}>
+                  <a href="https://linkedin.com" target="_blank" rel="noreferrer" style={{ background: 'var(--bg-subtle)', border: '1px solid var(--border)', padding: '6px 12px', borderRadius: '4px', color: 'var(--text-secondary)', textDecoration: 'none', fontSize: '12px' }}>
                     in LinkedIn
                   </a>
-                  <a href="https://github.com" target="_blank" rel="noreferrer" style={{ background: '#0D1614', border: '1px solid var(--border)', padding: '6px 12px', borderRadius: '4px', color: '#A8C3B8', textDecoration: 'none', fontSize: '12px' }}>
+                  <a href="https://github.com" target="_blank" rel="noreferrer" style={{ background: 'var(--bg-subtle)', border: '1px solid var(--border)', padding: '6px 12px', borderRadius: '4px', color: 'var(--text-secondary)', textDecoration: 'none', fontSize: '12px' }}>
                     💻 GitHub
                   </a>
                 </div>
@@ -265,51 +265,51 @@ export const ContactPage: React.FC = () => {
           {/* Support Hours & Response Times Card */}
           <div
             style={{
-              background: '#152622',
+              background: 'var(--bg-card)',
               border: '1px solid var(--border)',
               borderRadius: '12px',
               padding: '28px'
             }}
           >
-            <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: '22px', color: 'var(--gold)', marginTop: 0, marginBottom: '20px', fontWeight: 'normal' }}>
+            <h2 style={{ fontFamily: "'Inter', sans-serif", fontSize: '22px', color: 'var(--accent)', marginTop: 0, marginBottom: '20px', fontWeight: 'normal' }}>
               Support Hours & Response Times
             </h2>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', fontSize: '13px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 16px', background: '#0D1614', borderRadius: '8px', border: '1px solid var(--border)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 16px', background: 'var(--bg-subtle)', borderRadius: '8px', border: '1px solid var(--border)' }}>
                 <div>
-                  <div style={{ color: '#7A8E8A', fontSize: '11px', fontFamily: "'IBM Plex Mono', monospace", marginBottom: '2px' }}>GENERAL INQUIRIES</div>
-                  <div style={{ color: '#EDE6D6' }}>support@summamind.shop</div>
+                  <div style={{ color: 'var(--text-muted)', fontSize: '11px', fontFamily: "'IBM Plex Mono', monospace", marginBottom: '2px' }}>GENERAL INQUIRIES</div>
+                  <div style={{ color: 'var(--text-primary)' }}>support@summamind.shop</div>
                 </div>
                 <span style={{ background: '#1A3D32', color: '#7FBE9E', fontSize: '11px', fontFamily: "'IBM Plex Mono', monospace", padding: '4px 10px', borderRadius: '4px', border: '1px solid #4C8A6D' }}>≤ 24 HRS</span>
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 16px', background: '#0D1614', borderRadius: '8px', border: '1px solid var(--border)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 16px', background: 'var(--bg-subtle)', borderRadius: '8px', border: '1px solid var(--border)' }}>
                 <div>
-                  <div style={{ color: '#7A8E8A', fontSize: '11px', fontFamily: "'IBM Plex Mono', monospace", marginBottom: '2px' }}>ENTERPRISE & API SALES</div>
-                  <div style={{ color: '#EDE6D6' }}>Enterprise integrations & bulk licensing</div>
+                  <div style={{ color: 'var(--text-muted)', fontSize: '11px', fontFamily: "'IBM Plex Mono', monospace", marginBottom: '2px' }}>ENTERPRISE & API SALES</div>
+                  <div style={{ color: 'var(--text-primary)' }}>Enterprise integrations & bulk licensing</div>
                 </div>
                 <span style={{ background: '#1A3D32', color: '#7FBE9E', fontSize: '11px', fontFamily: "'IBM Plex Mono', monospace", padding: '4px 10px', borderRadius: '4px', border: '1px solid #4C8A6D' }}>≤ 48 HRS</span>
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 16px', background: '#0D1614', borderRadius: '8px', border: '1px solid var(--border)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 16px', background: 'var(--bg-subtle)', borderRadius: '8px', border: '1px solid var(--border)' }}>
                 <div>
-                  <div style={{ color: '#7A8E8A', fontSize: '11px', fontFamily: "'IBM Plex Mono', monospace", marginBottom: '2px' }}>LEGAL & PRIVACY REQUESTS</div>
-                  <div style={{ color: '#EDE6D6' }}>GDPR, CCPA, data deletion requests</div>
+                  <div style={{ color: 'var(--text-muted)', fontSize: '11px', fontFamily: "'IBM Plex Mono', monospace", marginBottom: '2px' }}>LEGAL & PRIVACY REQUESTS</div>
+                  <div style={{ color: 'var(--text-primary)' }}>GDPR, CCPA, data deletion requests</div>
                 </div>
                 <span style={{ background: '#1A3D32', color: '#7FBE9E', fontSize: '11px', fontFamily: "'IBM Plex Mono', monospace", padding: '4px 10px', borderRadius: '4px', border: '1px solid #4C8A6D' }}>≤ 72 HRS</span>
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 16px', background: '#0D1614', borderRadius: '8px', border: '1px solid var(--border)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 16px', background: 'var(--bg-subtle)', borderRadius: '8px', border: '1px solid var(--border)' }}>
                 <div>
-                  <div style={{ color: '#7A8E8A', fontSize: '11px', fontFamily: "'IBM Plex Mono', monospace", marginBottom: '2px' }}>OFFICE HOURS</div>
-                  <div style={{ color: '#EDE6D6' }}>Mon–Fri · 09:00–18:00 PST</div>
+                  <div style={{ color: 'var(--text-muted)', fontSize: '11px', fontFamily: "'IBM Plex Mono', monospace", marginBottom: '2px' }}>OFFICE HOURS</div>
+                  <div style={{ color: 'var(--text-primary)' }}>Mon–Fri · 09:00–18:00 PST</div>
                 </div>
-                <span style={{ background: '#152622', color: '#A8C3B8', fontSize: '11px', fontFamily: "'IBM Plex Mono', monospace", padding: '4px 10px', borderRadius: '4px', border: '1px solid var(--border)' }}>BUSINESS DAYS</span>
+                <span style={{ background: 'var(--bg-card)', color: 'var(--text-secondary)', fontSize: '11px', fontFamily: "'IBM Plex Mono', monospace", padding: '4px 10px', borderRadius: '4px', border: '1px solid var(--border)' }}>BUSINESS DAYS</span>
               </div>
             </div>
 
-            <p style={{ fontSize: '12px', color: '#7A8E8A', marginTop: '16px', marginBottom: 0, lineHeight: '1.5' }}>
+            <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '16px', marginBottom: 0, lineHeight: '1.5' }}>
               All response time estimates are measured in business hours. For urgent technical outages, please include "URGENT" in your subject line.
             </p>
           </div>

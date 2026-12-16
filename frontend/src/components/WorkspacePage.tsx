@@ -35,6 +35,8 @@ interface WorkspacePageProps {
   chatMessages: ChatMessage[];
   isLoadingChat: boolean;
   onSendMessage: (text: string, useFullContext: boolean, useFileContext: boolean) => void;
+  isDark?: boolean;
+  onToggleTheme?: () => void;
 }
 
 export const WorkspacePage: React.FC<WorkspacePageProps> = ({
@@ -55,16 +57,22 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
   chatMessages,
   isLoadingChat,
   onSendMessage,
+  isDark: controlledIsDark,
+  onToggleTheme,
 }) => {
-  const [isDark, setIsDark] = useState<boolean>(() => localStorage.getItem('ws_theme') === 'dark');
+  const [localIsDark, setLocalIsDark] = useState<boolean>(() => localStorage.getItem('ws_theme') === 'dark');
+  const isDark = controlledIsDark !== undefined ? controlledIsDark : localIsDark;
+  const toggleTheme = onToggleTheme || (() => setLocalIsDark(!localIsDark));
   const [isChatOpen, setIsChatOpen] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
   );
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
   useEffect(() => {
-    localStorage.setItem('ws_theme', isDark ? 'dark' : 'light');
-  }, [isDark]);
+    if (controlledIsDark === undefined) {
+      localStorage.setItem('ws_theme', isDark ? 'dark' : 'light');
+    }
+  }, [isDark, controlledIsDark]);
 
   const pageBg = isDark ? '#0B1120' : '#F8FAFC';
   const cardBg = isDark ? '#111827' : '#FFFFFF';
@@ -282,7 +290,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
           {/* Dark Mode Toggle */}
           <button
             type="button"
-            onClick={() => setIsDark(!isDark)}
+            onClick={toggleTheme}
             title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
             style={{
               padding: '7px 10px',

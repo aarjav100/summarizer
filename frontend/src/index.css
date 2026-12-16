@@ -3,14 +3,34 @@
 @tailwind utilities;
 
 :root {
-  --background: #0D1614;
-  --paper: #EDE6D6;
-  --panel: #152622;
-  --ink: #1C2623;
-  --gold: #B8966E;
-  --rust: #A73E2F;
-  --border: #223733;
+  --bg-page: #F8FAFC;
+  --bg-card: #FFFFFF;
+  --bg-subtle: #F1F5F9;
+  --text-primary: #0F172A;
+  --text-secondary: #334155;
+  --text-muted: #64748B;
+  --accent: #4F46E5;
+  --accent-soft: #EEF2FF;
+  --border: #E2E8F0;
+  --background: var(--bg-page);
+  --paper: var(--text-primary);
+  --panel: var(--bg-card);
+  --ink: var(--text-primary);
+  --gold: var(--accent);
+  --rust: #DC2626;
   --radius: 12px;
+}
+
+[data-theme="dark"] {
+  --bg-page: #0B1120;
+  --bg-card: #111827;
+  --bg-subtle: #1E293B;
+  --text-primary: #F8FAFC;
+  --text-secondary: #CBD5E1;
+  --text-muted: #94A3B8;
+  --accent: #6366F1;
+  --accent-soft: rgba(79, 70, 229, 0.18);
+  --border: #1F2937;
 }
 
 * {
@@ -18,9 +38,9 @@
 }
 
 body {
-  background: var(--background) !important;
-  color: #EDE6D6 !important;
-  font-family: 'IBM Plex Sans', sans-serif;
+  background: var(--bg-page) !important;
+  color: var(--text-primary) !important;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   font-size: 14px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
@@ -31,14 +51,14 @@ body {
 }
 
 .serif {
-  font-family: 'Playfair Display', Georgia, serif;
+  font-family: 'Inter', sans-serif;
 }
 
 /* ===== Shell ===== */
 .shell {
-  max-width: 1080px;
+  max-width: 1180px;
   margin: 0 auto;
-  padding: 36px 24px 80px;
+  padding: 24px 24px 64px;
 }
 
 /* ===== Headbar ===== */

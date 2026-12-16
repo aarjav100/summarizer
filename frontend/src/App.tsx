@@ -43,6 +43,13 @@ const AppContent: React.FC = () => {
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [isLoadingChat, setIsLoadingChat] = useState(false);
 
+  const [isDark, setIsDark] = useState<boolean>(() => localStorage.getItem('ws_theme') === 'dark');
+
+  useEffect(() => {
+    localStorage.setItem('ws_theme', isDark ? 'dark' : 'light');
+    document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+  }, [isDark]);
+
   // Authentication states (Name, Email, Password)
   const [isLoginOpen, setIsLoginOpen] = useState(false);
   const [currentUser, setCurrentUser] = useState<UserProfile | null>(() => {
@@ -255,6 +262,8 @@ const AppContent: React.FC = () => {
         chatMessages={chatMessages}
         isLoadingChat={isLoadingChat}
         onSendMessage={handleSendMessage}
+        isDark={isDark}
+        onToggleTheme={() => setIsDark(!isDark)}
       />
     </>
   );
@@ -290,6 +299,8 @@ const AppContent: React.FC = () => {
           localStorage.removeItem('custom_user');
           localStorage.removeItem('auth_token');
         }}
+        isDark={isDark}
+        onToggleTheme={() => setIsDark(!isDark)}
         models={models}
         selectedModel={selectedModel}
         onSelectModel={(modelId) => {
