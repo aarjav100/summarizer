@@ -45,13 +45,37 @@ def post_chat_message(
 
     citations = []
     if payload.use_full_context and (full_context_text or filename):
-        citations.append(Citation(
-            chunk_id="whole-doc",
-            page_number=1,
-            timestamp_seconds=0.0,
-            source_text="Grounded in full document context (no chunking/RAG distance filters applied)."
-        ))
         context_text = full_context_text or ""
+        if len(context_text) > 9000:
+            # Split full text by pages and retrieve most relevant passages to stay within LLM token limits
+            import re
+            pages = [p.strip() for p in re.split(r'(?=--- Page \d+ ---)', context_text) if p.strip()]
+            page_chunks = []
+            for idx, page in enumerate(pages):
+                m = re.match(r'--- Page (\d+) ---', page)
+                pnum = int(m.group(1)) if m else idx + 1
+                page_chunks.append({
+                    "chunk_index": idx,
+                    "content": page[:3000],
+                    "page_number": pnum,
+                    "timestamp_seconds": 0.0,
+                })
+            relevant_chunks = RAGPipelineService.retrieve_relevant_chunks(page_chunks, payload.message, top_k=3)
+            for chunk in relevant_chunks:
+                citations.append(Citation(
+                    chunk_id=f"chk-{chunk['chunk_index']}",
+                    page_number=chunk["page_number"],
+                    timestamp_seconds=chunk["timestamp_seconds"],
+                    source_text=chunk["content"][:200]
+                ))
+            context_text = "\n\n".join([c["content"] for c in relevant_chunks])[:9000]
+        else:
+            citations.append(Citation(
+                chunk_id="whole-doc",
+                page_number=1,
+                timestamp_seconds=0.0,
+                source_text="Grounded in full document context (no chunking/RAG distance filters applied)."
+            ))
         prompt = f"Answer query: '{payload.message}' using retrieved citations from document.\n\nContent:\n{context_text}"
         
     elif db_chunks:
@@ -84,7 +108,12 @@ def post_chat_message(
         ))
 
     try:
-        res = LLMProviderService.generate_completion(prompt=prompt, model_id=payload.model_id or "auto-router", filename=filename)
+        res = LLMProviderService.generate_completion(
+            prompt=prompt,
+            model_id=payload.model_id or "auto-router",
+            filename=filename,
+            max_tokens=1024,
+        )
     except RuntimeError as llm_err:
         raise HTTPException(status_code=502, detail=str(llm_err))
 

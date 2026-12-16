@@ -30,7 +30,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
 }) => {
   const [inputText, setInputText] = useState('');
   const [useAttachedFile, setUseAttachedFile] = useState(true);
-  const [isFullContext, setIsFullContext] = useState(true);
+  const [isFullContext, setIsFullContext] = useState(false);
 
   const cardBg = isDark ? '#111827' : '#FFFFFF';
   const subtleBg = isDark ? '#1E293B' : '#F8FAFC';
