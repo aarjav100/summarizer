@@ -78,7 +78,7 @@ class LLMProviderService:
         api_key = (settings.GROQ_API_KEY or "").strip().strip('"').strip("'")
         client = OpenAI(base_url="https://api.groq.com/openai/v1", api_key=api_key, timeout=45.0)
         last_err: Optional[Exception] = None
-        for groq_model in ("llama-3.3-70b-versatile", "llama-3.1-8b-instant"):
+        for groq_model in ("llama-3.3-70b-versatile", "openai/gpt-oss-20b"):
             try:
                 res = client.chat.completions.create(
                     model=groq_model,
@@ -186,7 +186,7 @@ class LLMProviderService:
             elif model_info.provider == "Google Gemini" and settings.GEMINI_API_KEY:
                 import google.generativeai as genai
                 genai.configure(api_key=settings.GEMINI_API_KEY)
-                model = genai.GenerativeModel("gemini-2.0-flash", system_instruction=system_prompt)
+                model = genai.GenerativeModel("gemini-3.8-flash", system_instruction=system_prompt)
                 res = model.generate_content(
                     prompt,
                     generation_config={"max_output_tokens": max_tokens, "temperature": temperature},
