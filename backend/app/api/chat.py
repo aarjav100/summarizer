@@ -83,7 +83,10 @@ def post_chat_message(
             source_text="General Knowledge Mode (chat operated without active document context)."
         ))
 
-    res = LLMProviderService.generate_completion(prompt=prompt, model_id=payload.model_id or "gpt-4.1", filename=filename)
+    try:
+        res = LLMProviderService.generate_completion(prompt=prompt, model_id=payload.model_id or "auto-router", filename=filename)
+    except RuntimeError as llm_err:
+        raise HTTPException(status_code=502, detail=str(llm_err))
 
     return ChatMessageResponse(
         id=f"msg-{uuid.uuid4().hex[:6]}",

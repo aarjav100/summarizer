@@ -1,10 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { SEO } from './components/SEO';
-import { BrowserRouter, Routes, Route, useNavigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, useNavigate, useLocation } from 'react-router-dom';
 import { Header, UserProfile } from './components/Header';
 import { UploadModal } from './components/UploadModal';
-import { SummaryViewer } from './components/SummaryViewer';
-import { ChatInterface } from './components/ChatInterface';
+import { WorkspacePage } from './components/WorkspacePage';
 import { LandingPage } from './components/LandingPage';
 import { LoginModal } from './components/LoginModal';
 import { AuthPage } from './components/AuthPage';
@@ -28,6 +27,8 @@ const API_BASE_URL = getApiBaseUrl();
 
 const AppContent: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const isWorkspaceRoute = location.pathname === '/workspace';
   const [models, setModels] = useState<LLMModel[]>([]);
   const [selectedModel, setSelectedModel] = useState<string>('auto-router');
   const [projects, setProjects] = useState<Project[]>([]);
@@ -37,8 +38,10 @@ const AppContent: React.FC = () => {
   
   const [summaries, setSummaries] = useState<SummaryItem[]>([]);
   const [isLoadingSummary, setIsLoadingSummary] = useState(false);
+  const [summaryError, setSummaryError] = useState<string | null>(null);
   const [isUploadOpen, setIsUploadOpen] = useState(false);
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
+  const [isLoadingChat, setIsLoadingChat] = useState(false);
 
   // Authentication states (Name, Email, Password)
   const [isLoginOpen, setIsLoginOpen] = useState(false);
@@ -128,80 +131,42 @@ const AppContent: React.FC = () => {
       });
   };
 
-  const loadSummaryForFile = async (fileId: string, modelId: string, customTypes: string[] = ['short', 'medium', 'detailed', 'bullet', 'takeaways', 'extracted_details', 'action_items', 'faq', 'timeline', 'mcq', 'structured_json']) => {
+  const loadSummaryForFile = async (
+    fileId: string,
+    modelId: string,
+    customTypes: string[] = ['short', 'medium', 'detailed'],
+    replaceAll: boolean = customTypes.length > 1
+  ) => {
     setIsLoadingSummary(true);
-    const headers = await getAuthHeaders({ 'Content-Type': 'application/json' });
-    fetch(`${API_BASE_URL}/api/v1/summarize`, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({ file_id: fileId, summary_types: customTypes, model_id: modelId })
-    })
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.summaries) {
-          setSummaries(data.summaries);
-        }
-      })
-      .catch(() => {
-        setSummaries([
-          {
-            summary_type: 'short',
-            title: 'Short Summary',
-            content: 'The uploaded architecture doc outlines a multimodal RAG pipeline combining vector search over Supabase pgvector with LLM synthesis, and the diagram confirms a three-stage retrieval → rerank → generation flow.'
-          },
-          {
-            summary_type: 'medium',
-            title: 'Medium Summary',
-            content: 'The architecture doc lays out a multimodal ingestion layer (PDF + image) feeding a Supabase pgvector store. Retrieval results are reranked before being passed to the generation model, with citations preserved back to source page numbers.'
-          },
-          {
-            summary_type: 'detailed',
-            title: 'Detailed Summary',
-            content: 'Section 1 covers ingestion: PDFs are chunked by heading, images are embedded via a vision encoder. Section 2 covers storage: all chunks land in a single pgvector table keyed by document id. Section 3 covers the query path: retrieve → cross-encoder rerank → prompt assembly → generation, with every claim traceable to a source chunk.'
-          },
-          {
-            summary_type: 'bullet',
-            title: 'Bullet Points',
-            content: '- Multimodal ingestion for PDF and image sources\n- Supabase pgvector as the single retrieval store\n- Rerank step precedes generation for grounding accuracy'
-          },
-          {
-            summary_type: 'takeaways',
-            title: 'Key Takeaways',
-            content: '1. **Zero Hallucinations**: Grounded via vector search\n2. **Multi-Stage RAG**: Ingest → Index → Retrieve → Rerank → Synthesize'
-          },
-          {
-            summary_type: 'extracted_details',
-            title: 'Extracted Details',
-            content: '**Extracted details from document:**\n\n- **Title**: Technical Document Intelligence Specification\n- **Key Findings**: Ingests image and PDF text, converting them to 1536-dimensional embeddings for Supabase pgvector cosine matching.'
-          },
-          {
-            summary_type: 'action_items',
-            title: 'Action Items',
-            content: '1. Configure Supabase pgvector table embeddings.\n2. Validate cross-encoder reranking latency.'
-          },
-          {
-            summary_type: 'faq',
-            title: 'Generated FAQ',
-            content: '**Q: What stores the embeddings?**\nSupabase pgvector.\n\n**Q: What happens before generation?**\nA cross-encoder rerank pass.'
-          },
-          {
-            summary_type: 'timeline',
-            title: 'Timeline & Chapters',
-            content: '- **Chapter 1**: Ingestion & Vision Encoders\n- **Chapter 2**: pgvector Storage Schema\n- **Chapter 3**: Query Path & Reranking'
-          },
-          {
-            summary_type: 'mcq',
-            title: 'MCQs & Quiz',
-            content: '**1. What store handles embeddings?**\n- A) Supabase pgvector [CORRECT]\n- B) Redis'
-          },
-          {
-            summary_type: 'structured_json',
-            title: 'Structured JSON',
-            content: '```json\n{\n  "pipeline": "multimodal-rag",\n  "store": "pgvector",\n  "stages": ["retrieve", "rerank", "generate"]\n}\n```'
-          }
-        ]);
-      })
-      .finally(() => setIsLoadingSummary(false));
+    setSummaryError(null);
+    if (replaceAll) {
+      setSummaries([]);
+    }
+    try {
+      const headers = await getAuthHeaders({ 'Content-Type': 'application/json' });
+      const res = await fetch(`${API_BASE_URL}/api/v1/summarize`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ file_id: fileId, summary_types: customTypes, model_id: modelId })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data?.detail || `Server returned ${res.status}`);
+      }
+      if (Array.isArray(data.summaries)) {
+        setSummaries((prev) => {
+          if (replaceAll) return data.summaries;
+          const map = new Map<string, SummaryItem>();
+          prev.forEach((s) => map.set(s.summary_type, s));
+          data.summaries.forEach((s: SummaryItem) => map.set(s.summary_type, s));
+          return Array.from(map.values());
+        });
+      }
+    } catch (err: any) {
+      setSummaryError(err?.message || 'Unable to generate summary. Please check your connection or API keys.');
+    } finally {
+      setIsLoadingSummary(false);
+    }
   };
 
   const handleSendMessage = async (text: string, useFullContext: boolean = false, useFileContext: boolean = true) => {
@@ -212,34 +177,38 @@ const AppContent: React.FC = () => {
       created_at: new Date().toISOString()
     };
     setChatMessages((prev) => [...prev, userMsg]);
+    setIsLoadingChat(true);
 
-    const headers = await getAuthHeaders({ 'Content-Type': 'application/json' });
-    fetch(`${API_BASE_URL}/api/v1/chat`, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({ 
-        chat_id: 'chat-101', 
-        message: text, 
-        model_id: selectedModel,
-        file_id: useFileContext ? selectedFile?.id : null,
-        use_full_context: useFullContext
-      })
-    })
-      .then((res) => res.json())
-      .then((data) => setChatMessages((prev) => [...prev, data]))
-      .catch(() => {
-        const botMsg: ChatMessage = {
-          id: `bot-${Date.now()}`,
-          sender: 'assistant',
-          content: `The RAG pipeline pairs pgvector retrieval with cross-encoder reranking before LLM generation.`,
-          citations: [
-            { chunk_id: 'chk-1', page_number: 1, source_text: `Semantic page data parsed from ${selectedFile?.filename || 'the active document'}.` }
-          ],
-          model_name: selectedModel,
-          created_at: new Date().toISOString()
-        };
-        setChatMessages((prev) => [...prev, botMsg]);
+    try {
+      const headers = await getAuthHeaders({ 'Content-Type': 'application/json' });
+      const res = await fetch(`${API_BASE_URL}/api/v1/chat`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          chat_id: 'chat-101',
+          message: text,
+          model_id: selectedModel,
+          file_id: useFileContext ? selectedFile?.id : null,
+          use_full_context: useFullContext
+        })
       });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data?.detail || `Chat request failed (${res.status})`);
+      }
+      setChatMessages((prev) => [...prev, data]);
+    } catch (err: any) {
+      const errMsg: ChatMessage = {
+        id: `bot-${Date.now()}`,
+        sender: 'assistant',
+        content: `**Error:** ${err?.message || 'Unable to reach the AI chat service.'}`,
+        model_name: selectedModel,
+        created_at: new Date().toISOString()
+      };
+      setChatMessages((prev) => [...prev, errMsg]);
+    } finally {
+      setIsLoadingChat(false);
+    }
   };
 
   const handleUploadSuccess = (newFile: FileItem) => {
@@ -252,190 +221,63 @@ const AppContent: React.FC = () => {
   const WorkspaceView = (
     <>
       <SEO
-        title="Reading Room Workspace — SummaMind Studio"
-        description="Analyze your documents with SummaMind Studio's AI Reading Room. Upload PDFs, images, audio, or URLs and receive grounded summaries, timelines, FAQs, and cited RAG answers."
+        title="Workspace — SummaMind Studio"
+        description="Analyze your documents with SummaMind Studio's AI Workspace. Upload PDFs, images, audio, or URLs and receive grounded summaries, tables, quizzes, and cited RAG answers."
         canonicalUrl="https://www.summamind.shop/workspace"
       />
-
-      <div style={{ width: '100%', marginBottom: '24px' }}>
-        <SummaryViewer
-          summaries={summaries}
-          selectedModel={selectedModel}
-          isLoading={isLoadingSummary}
-          activeFileName={selectedFile?.filename}
-          onGenerateNewTypes={(types) => {
-            if (selectedFile) loadSummaryForFile(selectedFile.id, selectedModel, types);
-          }}
-        />
-      </div>
-
-      <ChatInterface
-        messages={chatMessages}
-        onSendMessage={handleSendMessage}
-        selectedModel={selectedModel}
-        selectedFile={selectedFile}
-      />
-
-      {/* Reading Room Guide — informational publisher content */}
-      <div
-        style={{
-          maxWidth: '1200px',
-          margin: '48px auto 0 auto',
-          padding: '0 16px',
-          color: '#EDE6D6',
-          fontFamily: "'IBM Plex Sans', sans-serif"
+      <WorkspacePage
+        currentUser={currentUser}
+        onOpenLogin={() => navigate('/login')}
+        onLogout={() => {
+          setCurrentUser(null);
+          localStorage.removeItem('custom_user');
+          localStorage.removeItem('auth_token');
         }}
-      >
-        <div
-          style={{
-            background: '#111F1C',
-            border: '1px solid var(--border)',
-            borderRadius: '16px',
-            padding: '40px',
-            marginBottom: '32px'
-          }}
-        >
-          <div style={{ textAlign: 'center', marginBottom: '36px' }}>
-            <div style={{ fontSize: '12px', fontFamily: "'IBM Plex Mono', monospace", color: 'var(--gold)', letterSpacing: '0.15em', textTransform: 'uppercase', marginBottom: '10px' }}>
-              READING ROOM GUIDE
-            </div>
-            <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: '30px', color: 'var(--gold)', margin: '0 0 10px 0', fontWeight: 'normal' }}>
-              How to Use the Reading Room
-            </h2>
-            <p style={{ fontSize: '14px', color: '#A8C3B8', maxWidth: '600px', margin: '0 auto', lineHeight: '1.6' }}>
-              The Reading Room is your workspace for transforming raw documents into structured, citable knowledge using SummaMind Studio's multimodal AI pipeline.
-            </p>
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '20px' }}>
-            {[
-              {
-                icon: '📤',
-                step: '01',
-                title: 'Upload a Document',
-                body: 'Click the Upload button in the header to add a PDF, image (PNG/JPG), audio file (MP3/WAV), or paste a website URL. SummaMind automatically routes each format to its dedicated ingestion engine — PyMuPDF for PDFs, Tesseract OCR for scanned images, and OpenAI Whisper for audio transcripts.'
-              },
-              {
-                icon: '🤖',
-                step: '02',
-                title: 'Choose Your AI Model',
-                body: 'Use the model selector in the header to choose between Smart AI Router (automatic), OpenAI GPT-4.1 Turbo (structured extraction), Claude Sonnet 5 (nuanced synthesis), or Google Gemini 2.5 Pro (multimodal tasks). The Smart Router auto-selects the optimal model for your document type.'
-              },
-              {
-                icon: '📋',
-                step: '03',
-                title: 'Select Summary Formats',
-                body: 'Choose from eleven output formats: Short Summary, Medium Summary, Detailed Analysis, Bullet Points, Key Takeaways, Extracted Details, Action Items, Generated FAQ, Timeline & Chapters, MCQ Quiz, and Structured JSON. Generate all eleven simultaneously or pick specific formats for your workflow.'
-              },
-              {
-                icon: '💬',
-                step: '04',
-                title: 'Chat With Citations',
-                body: 'Ask any natural language question in the RAG Chat panel below. Every answer is assembled from retrieved vector chunks and annotated with hoverable citation pills — showing the exact document name, page number, and original source text so you can independently verify every claim.'
-              }
-            ].map((item) => (
-              <div
-                key={item.step}
-                style={{
-                  background: '#152622',
-                  border: '1px solid var(--border)',
-                  borderRadius: '10px',
-                  padding: '24px'
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '12px' }}>
-                  <span style={{ fontSize: '20px' }}>{item.icon}</span>
-                  <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '11px', color: 'var(--gold)' }}>STEP {item.step}</span>
-                </div>
-                <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: '17px', color: '#EDE6D6', margin: '0 0 10px 0', fontWeight: 'normal' }}>
-                  {item.title}
-                </h3>
-                <p style={{ fontSize: '13px', color: '#A8C3B8', lineHeight: '1.6', margin: 0 }}>
-                  {item.body}
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Tips & Best Practices */}
-        <div
-          style={{
-            background: '#152622',
-            border: '1px solid var(--border)',
-            borderRadius: '16px',
-            padding: '36px',
-            marginBottom: '32px'
-          }}
-        >
-          <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: '24px', color: 'var(--gold)', margin: '0 0 20px 0', fontWeight: 'normal' }}>
-            Tips for Best Results
-          </h2>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '16px' }}>
-            {[
-              { tip: 'Use high-resolution scans', detail: 'For scanned image documents, use at least 300 DPI resolution for optimal OCR accuracy. Lower resolution images may produce garbled text extraction.' },
-              { tip: 'Select the right model for your task', detail: 'Use GPT-4.1 for legal/financial documents requiring precise clause extraction. Use Claude Sonnet 5 for narrative-heavy content like academic papers or reports. Use Gemini Pro for image-heavy PDFs.' },
-              { tip: 'Generate all summary types', detail: 'Click "Generate All Formats" to produce all eleven summary types simultaneously. This gives you a complete knowledge picture and lets you copy the format most useful for your current workflow.' },
-              { tip: 'Cite before you act', detail: 'Always verify critical conclusions using the citation pills in the RAG Chat interface. Hover over each pill to see the exact original text from the source document before making important decisions.' },
-              { tip: 'Organize with Projects', detail: 'Use the project selector to group related documents together. This allows you to search across multiple files in a single RAG chat session for comprehensive cross-document analysis.' },
-              { tip: 'Audio transcription quality', detail: 'For audio files, ensure minimal background noise and clear speech for the best Whisper transcription accuracy. Upload the full audio file — SummaMind handles transcription before summarization automatically.' }
-            ].map((item, idx) => (
-              <div key={idx} style={{ padding: '16px', background: '#0D1614', borderRadius: '8px', border: '1px solid rgba(237,230,214,0.06)' }}>
-                <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--gold)', marginBottom: '6px' }}>✦ {item.tip}</div>
-                <div style={{ fontSize: '12px', color: '#A8C3B8', lineHeight: '1.6' }}>{item.detail}</div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Supported Document Types Reference */}
-        <div
-          style={{
-            background: '#111F1C',
-            border: '1px solid var(--border)',
-            borderRadius: '16px',
-            padding: '36px'
-          }}
-        >
-          <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: '24px', color: 'var(--gold)', margin: '0 0 8px 0', fontWeight: 'normal' }}>
-            Supported Document Types
-          </h2>
-          <p style={{ fontSize: '14px', color: '#A8C3B8', margin: '0 0 24px 0', lineHeight: '1.5' }}>
-            SummaMind Studio's ingestion layer supports the following file formats and source types:
-          </p>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
-            {[
-              { label: 'PDF Documents', ext: '.pdf', note: 'Including scanned PDFs via OCR' },
-              { label: 'PNG Images', ext: '.png', note: 'Full OCR text extraction' },
-              { label: 'JPEG Images', ext: '.jpg / .jpeg', note: 'Full OCR text extraction' },
-              { label: 'WebP Images', ext: '.webp', note: 'Full OCR text extraction' },
-              { label: 'MP3 Audio', ext: '.mp3', note: 'Whisper speech-to-text' },
-              { label: 'WAV Audio', ext: '.wav', note: 'Whisper speech-to-text' },
-              { label: 'M4A Audio', ext: '.m4a', note: 'Whisper speech-to-text' },
-              { label: 'Plain Text', ext: '.txt', note: 'Direct ingestion' },
-              { label: 'Markdown', ext: '.md', note: 'Direct ingestion' },
-              { label: 'Website URLs', ext: 'https://...', note: 'Automated web crawler' }
-            ].map((fmt) => (
-              <div
-                key={fmt.ext}
-                style={{
-                  background: '#152622',
-                  border: '1px solid var(--border)',
-                  borderRadius: '8px',
-                  padding: '12px 16px',
-                  minWidth: '160px'
-                }}
-              >
-                <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '12px', color: 'var(--gold)', marginBottom: '4px' }}>{fmt.ext}</div>
-                <div style={{ fontSize: '13px', color: '#EDE6D6', fontWeight: 600 }}>{fmt.label}</div>
-                <div style={{ fontSize: '11px', color: '#7A8E8A', marginTop: '2px' }}>{fmt.note}</div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
+        models={models}
+        selectedModel={selectedModel}
+        onSelectModel={(modelId) => {
+          setSelectedModel(modelId);
+          if (selectedFile) loadSummaryForFile(selectedFile.id, modelId);
+        }}
+        files={files}
+        selectedFile={selectedFile}
+        onSelectFile={(f) => {
+          setSelectedFile(f);
+          loadSummaryForFile(f.id, selectedModel);
+        }}
+        onOpenUpload={() => setIsUploadOpen(true)}
+        summaries={summaries}
+        isLoadingSummary={isLoadingSummary}
+        summaryError={summaryError}
+        onGenerateNewTypes={(types) => {
+          if (selectedFile) loadSummaryForFile(selectedFile.id, selectedModel, types, false);
+        }}
+        chatMessages={chatMessages}
+        isLoadingChat={isLoadingChat}
+        onSendMessage={handleSendMessage}
+      />
     </>
   );
+
+  if (isWorkspaceRoute) {
+    return (
+      <>
+        {WorkspaceView}
+        <UploadModal
+          isOpen={isUploadOpen}
+          onClose={() => setIsUploadOpen(false)}
+          onUploadSuccess={handleUploadSuccess}
+          projectId={selectedProject}
+        />
+        <LoginModal
+          isOpen={isLoginOpen}
+          onClose={() => setIsLoginOpen(false)}
+          apiBaseUrl={API_BASE_URL}
+          onLoginSuccess={handleAuthSuccess}
+        />
+      </>
+    );
+  }
 
   return (
     <div className="shell" style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>

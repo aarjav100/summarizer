@@ -3,35 +3,39 @@ from app.services.llm.provider import LLMProviderService
 from app.schemas.schemas import SummaryItemResponse, SummaryResponse, LLMUsageMetrics
 
 EXPERT_SUMMARIZER_SYSTEM_PROMPT = (
-    "You are an expert summarizer. Your job is to turn the given content into a summary that is clear, information-dense, and genuinely useful to someone who hasn't read the original.\n\n"
-    "Follow these rules:\n"
-    "1. CAPTURE WHAT MATTERS: Extract core arguments, key facts, numbers, names, dates, and conclusions. State main thesis near the top.\n"
-    "2. STRUCTURE FOR READABILITY: Use short paragraphs or bullet points with clearly labeled sections. Avoid dense walls of text.\n"
-    "3. WRITE IN PLAIN LANGUAGE: Explain technical terms, jargon, or acronyms simply. Avoid filler phrases.\n"
-    "4. STAY ACCURATE: Do not add ungrounded information or hallucinate facts. State ambiguities clearly.\n"
-    "5. MATCH LENGTH TO CONTENT: Short input -> concise summary; Long input -> structured comprehensive summary.\n"
-    "6. END WITH VALUE: End with a 'Key Takeaway' or 'Why it matters' section when relevant."
+    "You are an expert study assistant. Identify the document type, then explain its content in clear, simple language. "
+    "Use headings, short paragraphs, bullets and tables. Use only facts from the document and cite page numbers. "
+    "For a syllabus, include: overview, table of subjects with codes and credits, unit-wise topics for each subject, "
+    "labs, marking scheme, recommended books and a study plan (label the plan as a suggestion)."
 )
 
 class SummaryGeneratorService:
     SUMMARY_PROMPTS = {
         "short": (
-            "Summarize the following document in exactly 2-3 lines. Be extremely concise — capture only the single most important point or purpose of the document. No headers, no bullets, no bold — plain flowing sentences only.\n\n"
+            "Write a Short Summary of about 60 words (50-75 words) in 2-3 clear sentences. Identify the document type, state its main purpose, and cite the key page number(s). No tables or long lists.\n\n"
             "Document: {file_name}\n"
-            "Content: {extracted_text}\n\n"
-            "Output only the 2-3 line summary, nothing else."
+            "Content:\n{extracted_text}\n\n"
+            "Output only the ~60-word summary."
         ),
         "medium": (
-            "Summarize the following document in a single well-structured paragraph of 5-8 sentences. Cover the main sections and key points without going into granular detail. Use **bold** for key names, titles, or figures within the paragraph. No headers or bullet points.\n\n"
+            "Write a Medium Summary of about 350 words (300-420 words). Start by identifying the document type, then use clear Markdown headings, short paragraphs, bullet points, and a compact Markdown table (for example subjects/topics/key figures if present). Cite page numbers (e.g. [Page 1]). If this is a syllabus, cover the overview, subjects table (codes/credits), key units, labs, and marking scheme.\n\n"
             "Document: {file_name}\n"
-            "Content: {extracted_text}\n\n"
-            "Output only the summary paragraph, nothing else."
+            "Content:\n{extracted_text}\n\n"
+            "Output only the formatted ~350-word summary."
         ),
         "detailed": (
-            "Provide a detailed, well-organized summary of the following document. Use Markdown formatting: **bold headers** for each major section detected in the document, bullet points for individual entries within a section, nested sub-bullets for supporting details, and *italics* for dates. Cover all meaningful information — do not skip sections. End with a **Key Takeaway** section.\n\n"
+            "Write a comprehensive Detailed Summary of 900+ words. Identify the document type, then explain every major section thoroughly using Markdown headings, short paragraphs, bullet points, and Markdown tables. Cite page numbers throughout (e.g. [Page 2]).\n"
+            "If this is a syllabus, you MUST include all of the following sections:\n"
+            "1. Overview\n"
+            "2. Table of Subjects (with Subject Codes and Credits)\n"
+            "3. Unit-wise Topics for each subject\n"
+            "4. Labs / Practicals\n"
+            "5. Marking / Evaluation Scheme\n"
+            "6. Recommended Books\n"
+            "7. Suggested Study Plan (explicitly labeled as a Suggestion)\n\n"
             "Document: {file_name}\n"
-            "Content: {extracted_text}\n\n"
-            "Output only the formatted summary, nothing else."
+            "Content:\n{extracted_text}\n\n"
+            "Output only the comprehensive 900+ word summary."
         ),
         "bullet": (
             "Convert the following document into a clean bullet-point list. Each bullet should capture one discrete fact, point, or entry. Use **bold** for key terms, names, or headers. Group related bullets under bold sub-headers if the document has multiple distinct sections. Do not write any paragraphs — bullets only.\n\n"
@@ -143,68 +147,123 @@ class SummaryGeneratorService:
         )
     }
 
+    MAX_TOKENS_BY_TYPE = {
+        "short": 300,
+        "medium": 1500,
+        "detailed": 4096,
+        "bullet": 2048,
+        "takeaways": 1500,
+        "extracted_details": 3000,
+        "action_items": 1500,
+        "faq": 2500,
+        "timeline": 2048,
+        "mcq": 2500,
+        "structured_json": 3500,
+        "html_website": 3000,
+    }
+
+    @staticmethod
+    def _split_into_sections(text: str, max_chars: int = 12000) -> List[str]:
+        """Splits a long document along page boundaries into sections for map-reduce summarization."""
+        import re
+        pages = re.split(r'(?=--- Page \d+ ---)', text)
+        pages = [p.strip() for p in pages if p.strip()]
+        if not pages:
+            return [text[i:i + max_chars] for i in range(0, len(text), max_chars)]
+
+        sections: List[str] = []
+        current = ""
+        for page in pages:
+            if len(current) + len(page) + 2 <= max_chars:
+                current = f"{current}\n\n{page}".strip() if current else page
+            else:
+                if current:
+                    sections.append(current)
+                if len(page) > max_chars:
+                    for i in range(0, len(page), max_chars):
+                        sections.append(page[i:i + max_chars])
+                    current = ""
+                else:
+                    current = page
+        if current:
+            sections.append(current)
+        return sections
+
+    @staticmethod
+    def _prepare_document_context(content: str, model_id: str, filename: Optional[str]) -> str:
+        """Returns full content if <= 18k chars, or map-reduces section summaries for longer documents."""
+        raw = (content or "").strip()
+        if len(raw) <= 18000:
+            return raw
+
+        import concurrent.futures
+        sections = SummaryGeneratorService._split_into_sections(raw, max_chars=12000)
+
+        def summarize_section(idx_sec):
+            idx, sec = idx_sec
+            sec_prompt = (
+                f"Extract and summarize all facts from Section {idx + 1} of '{filename or 'document'}'. "
+                "Preserve page numbers, Markdown tables, subject codes, credits, unit-wise topics, labs, "
+                "marking schemes, book titles, dates, numbers, and conclusions. Use only facts from the text.\n\n"
+                f"Section {idx + 1} Content:\n{sec}"
+            )
+            res = LLMProviderService.generate_completion(
+                prompt=sec_prompt,
+                system_prompt=EXPERT_SUMMARIZER_SYSTEM_PROMPT,
+                model_id=model_id,
+                filename=filename,
+                max_tokens=2048,
+            )
+            return f"### Section {idx + 1} Notes\n{res['content']}"
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=min(4, len(sections))) as executor:
+            section_notes = list(executor.map(summarize_section, enumerate(sections)))
+
+        return "\n\n".join(section_notes)
+
     @staticmethod
     def generate_multimodal_summary(
         content: str,
         requested_types: List[str],
-        model_id: str = "gpt-4.1",
+        model_id: str = "auto-router",
         filename: Optional[str] = None,
         file_id: str = "file-demo-id"
     ) -> SummaryResponse:
-        from app.services.nlp.processor import NLPProcessorService
-        
-        # NLP Preprocessing: Text cleaning, normalization, and context selection
-        try:
-            cleaned_text = NLPProcessorService.clean_and_normalize_text(content)
-            if len(cleaned_text) > 4000:
-                important_sentences = NLPProcessorService.detect_important_sentences(cleaned_text, max_sentences=25)
-                processed_content = "\n".join(important_sentences)
-                if not processed_content.strip():
-                    processed_content = cleaned_text
-            else:
-                processed_content = cleaned_text or content
-        except Exception as nlp_err:
-            print(f"[NLP PREPROCESSING FALLBACK] Falling back to standard pipeline: {nlp_err}")
-            processed_content = content
+        import concurrent.futures
+
+        processed_content = SummaryGeneratorService._prepare_document_context(content, model_id, filename)
 
         def get_single_summary(stype: str):
             instruction = SummaryGeneratorService.SUMMARY_PROMPTS.get(stype, "Summarize the following text effectively.")
             prompt = instruction.format(
                 file_name=filename or "source",
-                extracted_text=processed_content[:6000]
+                extracted_text=processed_content
             )
+            max_tok = SummaryGeneratorService.MAX_TOKENS_BY_TYPE.get(stype, 2500)
             return LLMProviderService.generate_completion(
                 prompt=prompt,
                 system_prompt=EXPERT_SUMMARIZER_SYSTEM_PROMPT,
                 model_id=model_id,
-                filename=filename
+                filename=filename,
+                max_tokens=max_tok,
             )
-
-        import concurrent.futures
 
         # Generate each summary type in parallel to prevent gateway timeout
         with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, len(requested_types))) as executor:
             future_to_stype = {executor.submit(get_single_summary, stype): stype for stype in requested_types}
             
             results = {}
+            errors = []
             for future in concurrent.futures.as_completed(future_to_stype):
                 stype = future_to_stype[future]
                 try:
                     results[stype] = future.result()
                 except Exception as exc:
                     print(f"Summary generation for {stype} failed: {exc}")
-                    results[stype] = {
-                        "content": f"Unable to generate {stype} summary at this time.",
-                        "metrics": LLMUsageMetrics(
-                            model_name=model_id,
-                            provider="AI Router",
-                            prompt_tokens=0,
-                            completion_tokens=0,
-                            total_tokens=0,
-                            response_time_ms=0.0,
-                            estimated_cost_usd=0.0
-                        )
-                    }
+                    errors.append(f"{stype}: {exc}")
+
+        if not results and errors:
+            raise RuntimeError("; ".join(errors))
 
         total_prompt_tokens = 0
         total_completion_tokens = 0

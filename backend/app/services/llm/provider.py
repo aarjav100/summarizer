@@ -68,13 +68,19 @@ AVAILABLE_MODELS: Dict[str, LLMModelInfo] = {
 
 class LLMProviderService:
     @staticmethod
-    def _call_groq(messages: List[Dict[str, str]], temperature: float, default_prompt_tokens: int) -> tuple[str, int, int]:
+    def _call_groq(
+        messages: List[Dict[str, str]],
+        temperature: float,
+        default_prompt_tokens: int,
+        max_tokens: int = 4096,
+    ) -> tuple[str, int, int]:
         from openai import OpenAI
-        client = OpenAI(base_url="https://api.groq.com/openai/v1", api_key=settings.GROQ_API_KEY, timeout=15.0)
+        client = OpenAI(base_url="https://api.groq.com/openai/v1", api_key=settings.GROQ_API_KEY, timeout=45.0)
         res = client.chat.completions.create(
             model="llama-3.3-70b-versatile",
             messages=messages,
-            temperature=temperature
+            temperature=temperature,
+            max_tokens=max_tokens,
         )
         response_text = res.choices[0].message.content or ""
         prompt_tokens = res.usage.prompt_tokens if res.usage else default_prompt_tokens
@@ -91,47 +97,47 @@ class LLMProviderService:
         system_prompt: Optional[str] = None,
         model_id: str = "gpt-4.1",
         temperature: float = 0.3,
-        filename: Optional[str] = None
+        filename: Optional[str] = None,
+        max_tokens: int = 4096,
     ) -> Dict[str, Any]:
         """
         Invokes selected LLM provider and calculates token counts, latency, and estimated cost.
-        Falls back to intelligent mock generation when live API keys are not provided.
+        Raises a clear RuntimeError if live LLM calls fail instead of returning a mock fallback.
         """
         start_time = time.time()
         if model_id == "auto-router":
             model_id = LLMProviderService._route_smart_model(prompt, filename)
         model_info = AVAILABLE_MODELS.get(model_id, AVAILABLE_MODELS["gpt-4.1"])
 
-        # Estimation helpers
         prompt_tokens = max(10, len(prompt.split()) * 4 // 3)
-        
-        # Setup message prompts
-        messages = []
+
+        messages: List[Dict[str, str]] = []
         if system_prompt:
             messages.append({"role": "system", "content": system_prompt})
         messages.append({"role": "user", "content": prompt})
 
-        # Try live integrations first based on model provider
         try:
             if model_info.provider == "OpenAI" and settings.OPENAI_API_KEY:
                 from openai import OpenAI
-                client = OpenAI(api_key=settings.OPENAI_API_KEY, timeout=5.0)
+                client = OpenAI(api_key=settings.OPENAI_API_KEY, timeout=45.0)
                 res = client.chat.completions.create(
                     model="gpt-4o",
                     messages=messages,
-                    temperature=temperature
+                    temperature=temperature,
+                    max_tokens=max_tokens,
                 )
                 response_text = res.choices[0].message.content or ""
                 prompt_tokens = res.usage.prompt_tokens if res.usage else prompt_tokens
                 completion_tokens = res.usage.completion_tokens if res.usage else max(20, len(response_text.split()) * 4 // 3)
-                
+
             elif model_info.provider == "DeepSeek" and settings.DEEPSEEK_API_KEY:
                 from openai import OpenAI
-                client = OpenAI(base_url="https://api.deepseek.com", api_key=settings.DEEPSEEK_API_KEY, timeout=5.0)
+                client = OpenAI(base_url="https://api.deepseek.com", api_key=settings.DEEPSEEK_API_KEY, timeout=45.0)
                 res = client.chat.completions.create(
                     model="deepseek-chat",
                     messages=messages,
-                    temperature=temperature
+                    temperature=temperature,
+                    max_tokens=max_tokens,
                 )
                 response_text = res.choices[0].message.content or ""
                 prompt_tokens = res.usage.prompt_tokens if res.usage else prompt_tokens
@@ -139,70 +145,85 @@ class LLMProviderService:
 
             elif model_info.provider == "Grok" and settings.GROK_API_KEY:
                 from openai import OpenAI
-                client = OpenAI(base_url="https://api.x.ai/v1", api_key=settings.GROK_API_KEY, timeout=5.0)
+                client = OpenAI(base_url="https://api.x.ai/v1", api_key=settings.GROK_API_KEY, timeout=45.0)
                 res = client.chat.completions.create(
-                    model="grok-beta",
+                    model="grok-2-latest",
                     messages=messages,
-                    temperature=temperature
+                    temperature=temperature,
+                    max_tokens=max_tokens,
                 )
                 response_text = res.choices[0].message.content or ""
                 prompt_tokens = res.usage.prompt_tokens if res.usage else prompt_tokens
                 completion_tokens = res.usage.completion_tokens if res.usage else max(20, len(response_text.split()) * 4 // 3)
 
             elif model_info.provider == "Groq" and settings.GROQ_API_KEY:
-                response_text, prompt_tokens, completion_tokens = LLMProviderService._call_groq(messages, temperature, prompt_tokens)
+                response_text, prompt_tokens, completion_tokens = LLMProviderService._call_groq(
+                    messages, temperature, prompt_tokens, max_tokens=max_tokens
+                )
 
             elif model_info.provider == "OpenRouter" and settings.OPENROUTER_API_KEY:
                 from openai import OpenAI
-                client = OpenAI(base_url="https://openrouter.ai/api/v1", api_key=settings.OPENROUTER_API_KEY, timeout=5.0)
-                target_model = "google/gemini-2.5-flash" if "gemini" in model_info.id else "meta-llama/llama-3-8b-instruct:free"
+                client = OpenAI(base_url="https://openrouter.ai/api/v1", api_key=settings.OPENROUTER_API_KEY, timeout=45.0)
+                target_model = "google/gemini-2.5-flash" if "gemini" in model_info.id else "meta-llama/llama-3.3-70b-instruct:free"
                 res = client.chat.completions.create(
                     model=target_model,
                     messages=messages,
-                    temperature=temperature
+                    temperature=temperature,
+                    max_tokens=max_tokens,
                 )
                 response_text = res.choices[0].message.content or ""
                 prompt_tokens = res.usage.prompt_tokens if res.usage else prompt_tokens
                 completion_tokens = res.usage.completion_tokens if res.usage else max(20, len(response_text.split()) * 4 // 3)
 
-            elif model_info.provider == "Google Gemini" and settings.GEMINI_API_KEY and settings.GEMINI_API_KEY.startswith("AIzaSy"):
+            elif model_info.provider == "Google Gemini" and settings.GEMINI_API_KEY:
                 import google.generativeai as genai
                 genai.configure(api_key=settings.GEMINI_API_KEY)
-                model = genai.GenerativeModel("gemini-1.5-flash")
-                res = model.generate_content(prompt, request_options={"timeout": 5.0})
-                response_text = res.text
+                model = genai.GenerativeModel("gemini-2.0-flash", system_instruction=system_prompt)
+                res = model.generate_content(
+                    prompt,
+                    generation_config={"max_output_tokens": max_tokens, "temperature": temperature},
+                    request_options={"timeout": 45.0},
+                )
+                response_text = res.text or ""
                 completion_tokens = max(20, len(response_text.split()) * 4 // 3)
 
             elif model_info.provider == "Anthropic Claude" and settings.ANTHROPIC_API_KEY:
                 import anthropic
-                client = anthropic.Anthropic(api_key=settings.ANTHROPIC_API_KEY, timeout=5.0)
-                res = client.messages.create(
-                    model="claude-3-5-sonnet-20241022",
-                    max_tokens=2048,
-                    messages=[{"role": "user", "content": prompt}]
-                )
+                client = anthropic.Anthropic(api_key=settings.ANTHROPIC_API_KEY, timeout=45.0)
+                kwargs: Dict[str, Any] = {
+                    "model": "claude-3-5-sonnet-20241022",
+                    "max_tokens": max_tokens,
+                    "messages": [{"role": "user", "content": prompt}],
+                }
+                if system_prompt:
+                    kwargs["system"] = system_prompt
+                res = client.messages.create(**kwargs)
                 response_text = res.content[0].text
                 completion_tokens = max(20, len(response_text.split()) * 4 // 3)
 
+            elif settings.GROQ_API_KEY:
+                response_text, prompt_tokens, completion_tokens = LLMProviderService._call_groq(
+                    messages, temperature, prompt_tokens, max_tokens=max_tokens
+                )
             else:
-                if settings.GROQ_API_KEY:
-                    response_text, prompt_tokens, completion_tokens = LLMProviderService._call_groq(messages, temperature, prompt_tokens)
-                else:
-                    response_text = LLMProviderService._simulate_ai_response(prompt, system_prompt, model_info, filename)
-                    completion_tokens = max(25, len(response_text.split()) * 4 // 3)
-                
+                raise RuntimeError(
+                    f"No valid API key configured for {model_info.provider} (and GROQ_API_KEY is not set)."
+                )
+
         except Exception as e:
-            print(f"LLM Provider API Key Exception for {model_info.provider}: {e}")
+            print(f"LLM Provider API Exception for {model_info.provider}: {e}")
             if settings.GROQ_API_KEY and model_info.provider != "Groq":
                 try:
-                    response_text, prompt_tokens, completion_tokens = LLMProviderService._call_groq(messages, temperature, prompt_tokens)
+                    response_text, prompt_tokens, completion_tokens = LLMProviderService._call_groq(
+                        messages, temperature, prompt_tokens, max_tokens=max_tokens
+                    )
                 except Exception as groq_err:
                     print(f"Groq fallback exception: {groq_err}")
-                    response_text = LLMProviderService._simulate_ai_response(prompt, system_prompt, model_info, filename)
-                    completion_tokens = max(20, len(response_text.split()) * 4 // 3)
+                    raise RuntimeError(
+                        f"LLM call failed for {model_info.provider} ({e}) and Groq backup ({groq_err})."
+                    ) from groq_err
             else:
-                response_text = LLMProviderService._simulate_ai_response(prompt, system_prompt, model_info, filename)
-                completion_tokens = max(20, len(response_text.split()) * 4 // 3)
+                raise RuntimeError(f"LLM call failed for {model_info.provider}: {e}") from e
 
         # Check if RAG formatting is needed to support 2-zone interface cards
         is_rag_query = "answer query:" in prompt.lower() or "answer user query:" in prompt.lower()

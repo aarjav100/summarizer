@@ -31,24 +31,27 @@ def generate_summary(
     filename = file_item.filename
     is_single_use = file_item.is_single_use
 
-    db_chunks = db.query(DocumentChunk).filter(
-        DocumentChunk.file_id == payload.file_id
-    ).order_by(DocumentChunk.chunk_index).all()
-
-    if db_chunks:
-        content_sample = "\n\n".join([c.content for c in db_chunks])
-    elif file_item.ocr_extracted_text:
+    if file_item.ocr_extracted_text:
         content_sample = file_item.ocr_extracted_text
     else:
-        content_sample = f"Context Document: {filename}"
+        db_chunks = db.query(DocumentChunk).filter(
+            DocumentChunk.file_id == payload.file_id
+        ).order_by(DocumentChunk.chunk_index).all()
+        if db_chunks:
+            content_sample = "\n\n".join([c.content for c in db_chunks])
+        else:
+            content_sample = f"Context Document: {filename}"
 
-    res = SummaryGeneratorService.generate_multimodal_summary(
-        content=content_sample,
-        requested_types=payload.summary_types,
-        model_id=payload.model_id or "gpt-4.1",
-        filename=filename,
-        file_id=payload.file_id
-    )
+    try:
+        res = SummaryGeneratorService.generate_multimodal_summary(
+            content=content_sample,
+            requested_types=payload.summary_types,
+            model_id=payload.model_id or "auto-router",
+            filename=filename,
+            file_id=payload.file_id
+        )
+    except RuntimeError as llm_err:
+        raise HTTPException(status_code=502, detail=str(llm_err))
 
     # Single-Use Auto-Delete Guarantee: Purge raw file, OCR text, and chunks post-synthesis
     if is_single_use:
