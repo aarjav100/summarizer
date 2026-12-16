@@ -141,7 +141,7 @@ const AppContent: React.FC = () => {
   const loadSummaryForFile = async (
     fileId: string,
     modelId: string,
-    customTypes: string[] = ['short', 'medium', 'detailed'],
+    customTypes: string[] = ['medium'],
     replaceAll: boolean = customTypes.length > 1
   ) => {
     setIsLoadingSummary(true);

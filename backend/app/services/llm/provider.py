@@ -76,16 +76,23 @@ class LLMProviderService:
     ) -> tuple[str, int, int]:
         from openai import OpenAI
         client = OpenAI(base_url="https://api.groq.com/openai/v1", api_key=settings.GROQ_API_KEY, timeout=45.0)
-        res = client.chat.completions.create(
-            model="llama-3.3-70b-versatile",
-            messages=messages,
-            temperature=temperature,
-            max_tokens=max_tokens,
-        )
-        response_text = res.choices[0].message.content or ""
-        prompt_tokens = res.usage.prompt_tokens if res.usage else default_prompt_tokens
-        completion_tokens = res.usage.completion_tokens if res.usage else max(20, len(response_text.split()) * 4 // 3)
-        return response_text, prompt_tokens, completion_tokens
+        last_err: Optional[Exception] = None
+        for groq_model in ("llama-3.3-70b-versatile", "llama-3.1-8b-instant"):
+            try:
+                res = client.chat.completions.create(
+                    model=groq_model,
+                    messages=messages,
+                    temperature=temperature,
+                    max_tokens=max_tokens,
+                )
+                response_text = res.choices[0].message.content or ""
+                prompt_tokens = res.usage.prompt_tokens if res.usage else default_prompt_tokens
+                completion_tokens = res.usage.completion_tokens if res.usage else max(20, len(response_text.split()) * 4 // 3)
+                return response_text, prompt_tokens, completion_tokens
+            except Exception as err:
+                last_err = err
+                print(f"[GROQ WARNING] {groq_model} failed: {err}")
+        raise last_err if last_err else RuntimeError("Groq completion failed")
 
     @staticmethod
     def get_supported_models() -> List[LLMModelInfo]:
