@@ -86,7 +86,7 @@ export const ContactPage: React.FC = () => {
           </h2>
 
           {status === 'success' && (
-            <div style={{ background: '#1A3D32', border: '1px solid #4C8A6D', borderRadius: '6px', padding: '16px', marginBottom: '20px', color: '#7FBE9E', fontSize: '14px' }}>
+            <div style={{ background: 'var(--accent-soft)', border: '1px solid var(--accent)', borderRadius: '6px', padding: '16px', marginBottom: '20px', color: 'var(--accent)', fontSize: '14px' }}>
               ✓ <strong>Thank you!</strong> Your message has been dispatched to our engineering desk. We will respond within 24 business hours.
             </div>
           )}
@@ -281,7 +281,7 @@ export const ContactPage: React.FC = () => {
                   <div style={{ color: 'var(--text-muted)', fontSize: '11px', fontFamily: "'IBM Plex Mono', monospace", marginBottom: '2px' }}>GENERAL INQUIRIES</div>
                   <div style={{ color: 'var(--text-primary)' }}>support@summamind.shop</div>
                 </div>
-                <span style={{ background: '#1A3D32', color: '#7FBE9E', fontSize: '11px', fontFamily: "'IBM Plex Mono', monospace", padding: '4px 10px', borderRadius: '4px', border: '1px solid #4C8A6D' }}>≤ 24 HRS</span>
+                <span style={{ background: 'var(--accent-soft)', color: 'var(--accent)', fontSize: '11px', fontFamily: "'IBM Plex Mono', monospace", padding: '4px 10px', borderRadius: '4px', border: '1px solid var(--accent)' }}>≤ 24 HRS</span>
               </div>
 
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 16px', background: 'var(--bg-subtle)', borderRadius: '8px', border: '1px solid var(--border)' }}>
@@ -289,7 +289,7 @@ export const ContactPage: React.FC = () => {
                   <div style={{ color: 'var(--text-muted)', fontSize: '11px', fontFamily: "'IBM Plex Mono', monospace", marginBottom: '2px' }}>ENTERPRISE & API SALES</div>
                   <div style={{ color: 'var(--text-primary)' }}>Enterprise integrations & bulk licensing</div>
                 </div>
-                <span style={{ background: '#1A3D32', color: '#7FBE9E', fontSize: '11px', fontFamily: "'IBM Plex Mono', monospace", padding: '4px 10px', borderRadius: '4px', border: '1px solid #4C8A6D' }}>≤ 48 HRS</span>
+                <span style={{ background: 'var(--accent-soft)', color: 'var(--accent)', fontSize: '11px', fontFamily: "'IBM Plex Mono', monospace", padding: '4px 10px', borderRadius: '4px', border: '1px solid var(--accent)' }}>≤ 48 HRS</span>
               </div>
 
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 16px', background: 'var(--bg-subtle)', borderRadius: '8px', border: '1px solid var(--border)' }}>
@@ -297,7 +297,7 @@ export const ContactPage: React.FC = () => {
                   <div style={{ color: 'var(--text-muted)', fontSize: '11px', fontFamily: "'IBM Plex Mono', monospace", marginBottom: '2px' }}>LEGAL & PRIVACY REQUESTS</div>
                   <div style={{ color: 'var(--text-primary)' }}>GDPR, CCPA, data deletion requests</div>
                 </div>
-                <span style={{ background: '#1A3D32', color: '#7FBE9E', fontSize: '11px', fontFamily: "'IBM Plex Mono', monospace", padding: '4px 10px', borderRadius: '4px', border: '1px solid #4C8A6D' }}>≤ 72 HRS</span>
+                <span style={{ background: 'var(--accent-soft)', color: 'var(--accent)', fontSize: '11px', fontFamily: "'IBM Plex Mono', monospace", padding: '4px 10px', borderRadius: '4px', border: '1px solid var(--accent)' }}>≤ 72 HRS</span>
               </div>
 
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 16px', background: 'var(--bg-subtle)', borderRadius: '8px', border: '1px solid var(--border)' }}>

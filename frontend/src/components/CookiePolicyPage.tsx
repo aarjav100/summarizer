@@ -62,7 +62,7 @@ export const CookiePolicyPage: React.FC = () => {
         </h2>
 
         {savedMessage && (
-          <div style={{ background: '#1A3D32', border: '1px solid #4C8A6D', color: '#7FBE9E', padding: '12px 16px', borderRadius: '6px', marginBottom: '20px', fontSize: '13px' }}>
+          <div style={{ background: 'var(--accent-soft)', border: '1px solid var(--accent)', color: 'var(--accent)', padding: '12px 16px', borderRadius: '6px', marginBottom: '20px', fontSize: '13px' }}>
             ✓ Your cookie preferences have been updated and saved locally.
           </div>
         )}
