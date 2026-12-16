@@ -197,10 +197,10 @@ async def upload_file(
             if not chunks:
                 chunks = RAGPipelineService.split_into_chunks(extracted_text)
 
-            for chunk in chunks:
+            chunk_objs = []
+            for chunk in chunks[:40]:
                 embedding_vector = RAGPipelineService.generate_dummy_embedding(chunk["content"])
-                
-                db_chunk = DocumentChunk(
+                chunk_objs.append(DocumentChunk(
                     id=f"chk-{uuid.uuid4().hex[:6]}",
                     file_id=file_id,
                     chunk_index=chunk["chunk_index"],
@@ -208,8 +208,9 @@ async def upload_file(
                     page_number=chunk.get("page_number", 1),
                     timestamp_seconds=chunk.get("timestamp_seconds", 0.0),
                     embedding=embedding_vector
-                )
-                db.add(db_chunk)
+                ))
+            if chunk_objs:
+                db.bulk_save_objects(chunk_objs)
             db.commit()
         except Exception as chunk_err:
             print(f"Warning: Chunking/embedding failed (file still saved): {chunk_err}")

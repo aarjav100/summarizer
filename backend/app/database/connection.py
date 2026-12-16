@@ -47,8 +47,9 @@ else:
         db_url,
         connect_args=connect_args,
         pool_pre_ping=True,
-        pool_size=10,
-        max_overflow=20
+        pool_recycle=60,
+        pool_size=3,
+        max_overflow=5
     )
     try:
         with engine.connect() as conn:
