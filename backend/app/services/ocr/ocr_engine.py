@@ -153,12 +153,12 @@ class OCREngineService:
     def extract_text_from_pdf(file_bytes: bytes) -> str:
         """Extracts text and Markdown tables locally with PyMuPDF (fallback pdfplumber/PyPDF2), strips repeated headers/footers via hashing, and OCRs only pages without text."""
         try:
-            import fitz  # PyMuPDF
+            import pymupdf  # PyMuPDF
 
             raw_page_texts: List[List[str]] = []
             page_tables: List[List[str]] = []
 
-            with fitz.open(stream=file_bytes, filetype="pdf") as doc:
+            with pymupdf.open(stream=file_bytes, filetype="pdf") as doc:
                 for page in doc:
                     md_tables: List[str] = []
                     table_rects: List[Any] = []
@@ -169,7 +169,7 @@ class OCREngineService:
                             if md:
                                 md_tables.append(md)
                             if getattr(tbl, "bbox", None):
-                                table_rects.append(fitz.Rect(tbl.bbox))
+                                table_rects.append(pymupdf.Rect(tbl.bbox))
                     except Exception:
                         pass
 
@@ -177,7 +177,7 @@ class OCREngineService:
                     text_lines: List[str] = []
                     for blk in blocks:
                         if len(blk) >= 5 and isinstance(blk[4], str):
-                            blk_rect = fitz.Rect(blk[:4])
+                            blk_rect = pymupdf.Rect(blk[:4])
                             if any(blk_rect.intersects(tr) for tr in table_rects):
                                 continue
                             blk_txt = blk[4].strip()

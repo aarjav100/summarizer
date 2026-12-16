@@ -89,6 +89,7 @@ def init_db():
             with engine.begin() as conn:
                 conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS password_hash VARCHAR;"))
                 conn.execute(text("ALTER TABLE summary_results ADD COLUMN IF NOT EXISTS version INTEGER DEFAULT 1;"))
+                conn.execute(text("ALTER TABLE document_knowledge_bases ADD COLUMN IF NOT EXISTS retry_count INTEGER DEFAULT 0;"))
                 conn.execute(text("ALTER TABLE document_knowledge_bases ADD COLUMN IF NOT EXISTS model_used VARCHAR;"))
                 conn.execute(text("ALTER TABLE document_knowledge_bases ADD COLUMN IF NOT EXISTS batch_cache JSONB DEFAULT '{}'::jsonb;"))
                 conn.execute(text("ALTER TABLE files ADD COLUMN IF NOT EXISTS uploaded_at TIMESTAMP WITH TIME ZONE DEFAULT NOW();"))

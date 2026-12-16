@@ -118,6 +118,7 @@ class DocumentKnowledgeBase(Base):
     last_completed_batch = Column(Integer, default=0, nullable=False)
     total_batches = Column(Integer, default=0, nullable=False)
     total_words = Column(Integer, default=0, nullable=False)
+    retry_count = Column(Integer, default=0, nullable=False)
     model_used = Column(String, nullable=True)
     error_message = Column(Text, nullable=True)
     batch_cache = Column(JSON, nullable=False, default=dict)

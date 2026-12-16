@@ -17,14 +17,19 @@ app = FastAPI(
 import asyncio
 
 async def scheduled_retention_cleanup():
-    """Background loop that executes 15-day data retention cleanup once every 24 hours."""
+    """Background loop that executes 15-day data retention cleanup once every 24 hours without blocking the event loop."""
+    def _run_cleanup():
+        from app.database.connection import SessionLocal
+        from app.services.retention.cleanup import RetentionCleanupService
+        db = SessionLocal()
+        try:
+            RetentionCleanupService.purge_expired_files(db)
+        finally:
+            db.close()
+
     while True:
         try:
-            from app.database.connection import SessionLocal
-            from app.services.retention.cleanup import RetentionCleanupService
-            db = SessionLocal()
-            RetentionCleanupService.purge_expired_files(db)
-            db.close()
+            await asyncio.to_thread(_run_cleanup)
         except Exception as e:
             print(f"[BACKGROUND CLEANUP TASK WARNING] {e}")
         # Run every 24 hours
@@ -32,12 +37,16 @@ async def scheduled_retention_cleanup():
 
 @app.on_event("startup")
 def on_startup():
-    init_db()
-    try:
-        from app.services.knowledge_base.extractor import KnowledgeBaseService
-        KnowledgeBaseService.resume_incomplete_jobs()
-    except Exception as resume_err:
-        print(f"[STARTUP KB RESUME WARNING] {resume_err}")
+    import threading
+    def _boot():
+        init_db()
+        try:
+            from app.services.knowledge_base.extractor import KnowledgeBaseService
+            KnowledgeBaseService.resume_incomplete_jobs()
+        except Exception as resume_err:
+            print(f"[STARTUP KB RESUME WARNING] {resume_err}")
+
+    threading.Thread(target=_boot, daemon=True, name="startup-init").start()
     asyncio.create_task(scheduled_retention_cleanup())
 
 # Global Exception Handlers to guarantee CORS headers on error responses

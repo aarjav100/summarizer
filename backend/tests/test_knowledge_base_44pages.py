@@ -82,7 +82,8 @@ def test_knowledge_base_44_page_pdf_end_to_end():
             files={"file": ("syllabus_44.pdf", pdf_bytes, "application/pdf")},
             headers=USER_HEADER,
         )
-    assert up_res.status_code == 200
+    assert up_res.status_code == 202
+    assert up_res.json()["status"] == "queued"
     file_id = up_res.json()["id"]
 
     llm_calls = {"extract": 0, "format": 0, "tokens": 0}
@@ -134,6 +135,13 @@ def test_knowledge_base_44_page_pdf_end_to_end():
     with patch("app.services.llm.provider.LLMProviderService.generate_completion", side_effect=fake_llm):
         db_sess = _get_test_db()
         try:
+            # Extract PDF text first (since enqueue_extraction was patched in upload)
+            from app.database.models import FileItem
+            from app.services.ocr.ocr_engine import OCREngineService
+            f_row = db_sess.query(FileItem).filter(FileItem.id == file_id).first()
+            f_row.ocr_extracted_text = OCREngineService.extract_text_from_pdf(pdf_bytes)
+            db_sess.commit()
+
             kb_done = KnowledgeBaseService.run_extraction_sync(file_id=file_id, batch_token_limit=1600, db=db_sess)
             assert kb_done.status == "completed"
             assert kb_done.total_pages == 44
@@ -250,3 +258,80 @@ def test_failed_model_backup_and_429_retry_after():
         assert out["content"] == "Backup ok"
         assert out["metrics"].provider == "Groq"
         assert out["metrics"].model_name == "llama-3.3-70b-versatile"
+
+
+def test_health_responds_while_44_page_pdf_processing():
+    """Verifies /upload returns 202 queued and /health responds 200 immediately while a 44-page PDF is processing."""
+    import threading
+    pdf_bytes = _build_44_page_pdf()
+
+    with patch("app.services.knowledge_base.extractor.KnowledgeBaseService.enqueue_extraction"):
+        up_res = client.post(
+            "/api/v1/files/upload",
+            data={"project_id": "proj-health", "file_type": "pdf", "is_single_use": "false"},
+            files={"file": ("concurrent_44.pdf", pdf_bytes, "application/pdf")},
+            headers=USER_HEADER,
+        )
+    assert up_res.status_code == 202
+    assert up_res.json()["status"] == "queued"
+    file_id = up_res.json()["id"]
+
+    started = threading.Event()
+    allow_finish = threading.Event()
+
+    def slow_extract(prompt, **kwargs):
+        started.set()
+        allow_finish.wait(timeout=5.0)
+        page_nums = [int(m) for m in re.findall(r"--- Page (\d+) ---", prompt)]
+        return {
+            "content": json.dumps({"headings": [{"title": f"P{p}", "page": p} for p in page_nums]}),
+            "metrics": LLMUsageMetrics(
+                model_name="openai/gpt-oss-20b",
+                provider="Groq",
+                prompt_tokens=50,
+                completion_tokens=30,
+                total_tokens=80,
+                response_time_ms=5.0,
+                estimated_cost_usd=0.0,
+            ),
+        }
+
+    # Check status endpoint while queued
+    st_res = client.get(f"/api/v1/files/{file_id}/status", headers=USER_HEADER)
+    assert st_res.status_code == 200
+    assert st_res.json()["status"] in ("queued", "pending", "processing", "completed")
+
+    # Run extraction in a background thread using test DB
+    def _run_bg():
+        db_sess = _get_test_db()
+        try:
+            from app.database.models import FileItem
+            from app.services.ocr.ocr_engine import OCREngineService
+            f_row = db_sess.query(FileItem).filter(FileItem.id == file_id).first()
+            f_row.ocr_extracted_text = OCREngineService.extract_text_from_pdf(pdf_bytes)
+            db_sess.commit()
+            KnowledgeBaseService.run_extraction_sync(file_id=file_id, batch_token_limit=1600, db=db_sess)
+        finally:
+            db_sess.close()
+
+    with patch("app.services.llm.provider.LLMProviderService.generate_completion", side_effect=slow_extract):
+        t = threading.Thread(target=_run_bg, daemon=True)
+        t.start()
+        assert started.wait(timeout=5.0)
+
+        # /health MUST respond 200 immediately while the 44-page PDF is actively processing
+        h_res = client.get("/health")
+        assert h_res.status_code == 200
+        assert h_res.json()["status"] == "healthy"
+
+        allow_finish.set()
+        t.join(timeout=10.0)
+
+    # Verify status endpoint reports completed 44/44 pages
+    st_done = client.get(f"/api/v1/files/{file_id}/status", headers=USER_HEADER)
+    assert st_done.status_code == 200
+    assert st_done.json()["status"] == "completed"
+    assert st_done.json()["pages_processed"] == 44
+
+    # Cleanup
+    client.delete(f"/api/v1/files/{file_id}", headers=USER_HEADER)

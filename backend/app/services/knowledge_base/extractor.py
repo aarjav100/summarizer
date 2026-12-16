@@ -1,6 +1,7 @@
 import concurrent.futures
 import hashlib
 import json
+import queue
 import re
 import threading
 import time
@@ -30,8 +31,10 @@ KB_KEYS = (
     "action_items",
 )
 
-_ACTIVE_JOBS: Dict[str, threading.Thread] = {}
+_JOB_QUEUE: "queue.Queue[Tuple[str, str]]" = queue.Queue()
+_QUEUED_IDS: set[str] = set()
 _JOBS_LOCK = threading.Lock()
+_WORKER_THREAD: Optional[threading.Thread] = None
 
 
 def empty_kb_structure() -> Dict[str, List[Any]]:
@@ -350,40 +353,160 @@ class KnowledgeBaseService:
                 session.close()
 
     @staticmethod
-    def enqueue_extraction(file_id: str, model_id: str = "groq-gpt-oss-20b") -> None:
-        """Starts background extraction for file_id if not already running."""
+    def _ensure_worker_started() -> None:
+        global _WORKER_THREAD
         with _JOBS_LOCK:
-            existing = _ACTIVE_JOBS.get(file_id)
-            if existing and existing.is_alive():
+            if _WORKER_THREAD is not None and _WORKER_THREAD.is_alive():
                 return
 
-            def _worker():
-                try:
-                    KnowledgeBaseService.run_extraction_sync(file_id=file_id, model_id=model_id)
-                except Exception as exc:
-                    print(f"[KB BACKGROUND ERROR] file_id={file_id}: {exc}")
-                finally:
-                    with _JOBS_LOCK:
-                        _ACTIVE_JOBS.pop(file_id, None)
+            def _single_worker_loop():
+                while True:
+                    file_id, model_id = _JOB_QUEUE.get()
+                    try:
+                        KnowledgeBaseService.process_document_job(file_id=file_id, model_id=model_id)
+                    except Exception as exc:
+                        print(f"[KB WORKER ERROR] file_id={file_id}: {exc}")
+                    finally:
+                        with _JOBS_LOCK:
+                            _QUEUED_IDS.discard(file_id)
+                        _JOB_QUEUE.task_done()
 
-            t = threading.Thread(target=_worker, daemon=True)
-            _ACTIVE_JOBS[file_id] = t
-            t.start()
+            _WORKER_THREAD = threading.Thread(target=_single_worker_loop, daemon=True, name="kb-single-worker")
+            _WORKER_THREAD.start()
+
+    @staticmethod
+    def process_document_job(file_id: str, model_id: str = "groq-gpt-oss-20b", db: Optional[Session] = None) -> None:
+        """Processes one queued document end-to-end (download -> parse/OCR -> chunk -> KB) with 3-retry cap."""
+        owns_session = db is None
+        session = db or SessionLocal()
+        try:
+            file_item = session.query(FileItem).filter(FileItem.id == file_id).first()
+            if not file_item or file_item.cleanup_status == "deleted":
+                return
+
+            kb = KnowledgeBaseService.get_or_create_kb(session, file_item)
+            if kb.retry_count >= 3:
+                kb.status = "failed"
+                file_item.status = "failed"
+                kb.error_message = kb.error_message or "Max retries (3) reached."
+                session.commit()
+                return
+
+            file_item.status = "processing"
+            kb.status = "processing"
+            session.commit()
+
+            # Step 1: Extract text/tables/OCR if not yet extracted
+            if not (file_item.ocr_extracted_text or "").strip():
+                from app.services.ocr.ocr_engine import OCREngineService
+                from app.services.speech.speech_engine import SpeechEngineService
+                from app.services.crawler.web_scraper import WebScraperService
+                from app.services.storage.supabase_storage import SupabaseStorageService
+                from app.services.nlp.processor import NLPProcessorService
+                from app.services.rag.pipeline import RAGPipelineService
+                from app.database.models import DocumentChunk
+
+                extracted_text = ""
+                if file_item.source_url:
+                    extracted_text = WebScraperService.scrape_url(file_item.source_url)
+                else:
+                    raw_bytes = SupabaseStorageService.load_file(
+                        file_id=file_item.id,
+                        filename=file_item.filename,
+                        storage_url=file_item.storage_url,
+                    )
+                    if raw_bytes is None:
+                        raise RuntimeError("Uploaded file bytes not found in storage.")
+                    if file_item.file_type == "pdf":
+                        extracted_text = OCREngineService.extract_text_from_pdf(raw_bytes)
+                    elif file_item.file_type == "image":
+                        ocr_res = OCREngineService.extract_text_from_image(raw_bytes)
+                        extracted_text = ocr_res.get("ocr_text", "") if isinstance(ocr_res, dict) else str(ocr_res)
+                    elif file_item.file_type in ("audio", "video"):
+                        extracted_text = SpeechEngineService.transcribe_audio(raw_bytes)
+                    else:
+                        extracted_text = raw_bytes.decode("utf-8", errors="ignore")
+
+                file_item.ocr_extracted_text = extracted_text
+                session.commit()
+
+                # Build RAG chunks
+                try:
+                    chunks = NLPProcessorService.structure_aware_chunking(extracted_text) or RAGPipelineService.split_into_chunks(extracted_text)
+                    chunk_objs = [
+                        DocumentChunk(
+                            id=f"chk-{uuid.uuid4().hex[:6]}",
+                            file_id=file_item.id,
+                            chunk_index=c["chunk_index"],
+                            content=c["content"],
+                            page_number=c.get("page_number", 1),
+                            timestamp_seconds=c.get("timestamp_seconds", 0.0),
+                            embedding=RAGPipelineService.generate_dummy_embedding(c["content"]),
+                        )
+                        for c in chunks[:80]
+                    ]
+                    if chunk_objs:
+                        session.bulk_save_objects(chunk_objs)
+                    session.commit()
+                except Exception as chunk_err:
+                    print(f"[CHUNK WARNING] {file_id}: {chunk_err}")
+                    session.rollback()
+
+            # Step 2: Run batched Knowledge Base extraction
+            kb = KnowledgeBaseService.run_extraction_sync(file_id=file_id, model_id=model_id, db=session)
+            if kb.status == "completed":
+                file_item.status = "completed"
+                session.commit()
+            else:
+                kb.retry_count = (kb.retry_count or 0) + 1
+                file_item.status = "failed"
+                session.commit()
+        except Exception as err:
+            session.rollback()
+            try:
+                file_item = session.query(FileItem).filter(FileItem.id == file_id).first()
+                kb = session.query(DocumentKnowledgeBase).filter(DocumentKnowledgeBase.file_id == file_id).first()
+                if kb:
+                    kb.retry_count = (kb.retry_count or 0) + 1
+                    kb.status = "failed"
+                    kb.error_message = str(err)
+                if file_item:
+                    file_item.status = "failed"
+                session.commit()
+            except Exception:
+                session.rollback()
+        finally:
+            if owns_session:
+                session.close()
+
+    @staticmethod
+    def enqueue_extraction(file_id: str, model_id: str = "groq-gpt-oss-20b") -> None:
+        """Enqueues file_id on the single-worker background queue (1 job at a time)."""
+        KnowledgeBaseService._ensure_worker_started()
+        with _JOBS_LOCK:
+            if file_id in _QUEUED_IDS:
+                return
+            _QUEUED_IDS.add(file_id)
+            _JOB_QUEUE.put((file_id, model_id))
 
     @staticmethod
     def resume_incomplete_jobs() -> None:
-        """Called on server startup to resume any Knowledge Base jobs interrupted by restart."""
+        """Called on server startup to resume queued/interrupted jobs with retry_count < 3."""
         session = SessionLocal()
         try:
             interrupted = (
                 session.query(DocumentKnowledgeBase)
-                .filter(DocumentKnowledgeBase.status == "processing")
+                .filter(
+                    DocumentKnowledgeBase.status.in_(["queued", "pending", "processing"]),
+                    DocumentKnowledgeBase.retry_count < 3,
+                )
                 .all()
             )
             for kb in interrupted:
-                print(f"[KB STARTUP RESUME] Resuming interrupted KB extraction for file_id={kb.file_id} from batch {kb.last_completed_batch}")
+                print(f"[KB STARTUP RESUME] Re-queueing file_id={kb.file_id} from batch {kb.last_completed_batch}")
                 KnowledgeBaseService.enqueue_extraction(kb.file_id)
         except Exception as err:
             print(f"[KB STARTUP RESUME WARNING] {err}")
         finally:
-            session.close()
+            if owns_session:
+                session.close()

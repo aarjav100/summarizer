@@ -44,18 +44,15 @@ def generate_summary(
     # Ensure Knowledge Base exists (handles old documents uploaded before KB pipeline)
     kb = KnowledgeBaseService.get_or_create_kb(db, file_item)
 
-    if kb.status == "pending":
+    if kb.status in ("pending", "queued"):
         if is_single_use:
-            kb = KnowledgeBaseService.run_extraction_sync(
-                file_id=file_item.id,
-                model_id=payload.model_id or "auto-router",
-                db=db,
-            )
+            KnowledgeBaseService.process_document_job(file_id=file_item.id, model_id=payload.model_id or "auto-router", db=db)
+            db.refresh(kb)
         else:
             KnowledgeBaseService.enqueue_extraction(file_item.id, model_id=payload.model_id or "auto-router")
             db.refresh(kb)
 
-    if kb.status in ("pending", "processing"):
+    if kb.status in ("pending", "queued", "processing"):
         # Never present a partial KB result as complete; let UI poll progress
         return SummaryResponse(
             file_id=file_item.id,

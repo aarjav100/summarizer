@@ -142,7 +142,7 @@ const AppContent: React.FC = () => {
     const headers = await getAuthHeaders();
     const checkOnce = async (): Promise<KnowledgeBaseStatus | null> => {
       try {
-        const res = await fetch(`${API_BASE_URL}/api/v1/files/${fileId}/knowledge-base`, { headers });
+        const res = await fetch(`${API_BASE_URL}/api/v1/files/${fileId}/status`, { headers });
         if (!res.ok) return null;
         const st: KnowledgeBaseStatus = await res.json();
         setKbStatus(st);
@@ -219,7 +219,7 @@ const AppContent: React.FC = () => {
       }
       if (data.kb_status) {
         setKbStatus(data.kb_status);
-        if (data.kb_status.status === 'pending' || data.kb_status.status === 'processing') {
+        if (data.kb_status.status === 'queued' || data.kb_status.status === 'pending' || data.kb_status.status === 'processing') {
           pollKnowledgeBase(fileId, () => loadSummaryForFile(fileId, modelId, customTypes, replaceAll, forceRegenerate));
           return;
         }

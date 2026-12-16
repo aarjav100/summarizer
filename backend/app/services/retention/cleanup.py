@@ -125,14 +125,12 @@ class RetentionCleanupService:
                 db.query(ChatMessage).filter(ChatMessage.chat_id == session.id).delete(synchronize_session=False)
                 db.delete(session)
 
-            # 4. Remove physical file from storage if present
-            if file_item.storage_url and file_item.storage_url.startswith("/storage/"):
-                local_path = file_item.storage_url.replace("/storage/", "")
-                if os.path.exists(local_path):
-                    try:
-                        os.remove(local_path)
-                    except Exception as fe:
-                        print(f"[IMMEDIATE PURGE] Non-fatal physical file delete error: {fe}")
+            # 4. Remove physical file from local & Supabase Storage if present
+            try:
+                from app.services.storage.supabase_storage import SupabaseStorageService
+                SupabaseStorageService.delete_file(file_id, filename, file_item.storage_url)
+            except Exception as fe:
+                print(f"[IMMEDIATE PURGE] Non-fatal storage file delete error: {fe}")
 
             # 5. Nullify text content and mark status
             file_item.ocr_extracted_text = None

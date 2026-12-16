@@ -97,7 +97,7 @@ def test_user_ownership_isolation():
         files={"file": ("confidential_report_a.pdf", b"Confidential content for User A", "application/pdf")},
         headers={"Authorization": USER_A_TOKEN}
     )
-    assert upload_res.status_code == 200
+    assert upload_res.status_code == 202
     file_id_a = upload_res.json()["id"]
 
     # 2. User A can retrieve their uploaded file
@@ -135,7 +135,7 @@ def test_single_use_auto_deletion():
         files={"file": ("single_use_doc.pdf", b"Temporary invoice details", "application/pdf")},
         headers={"Authorization": USER_A_TOKEN}
     )
-    assert upload_res.status_code == 200
+    assert upload_res.status_code == 202
     file_id = upload_res.json()["id"]
 
     # 2. Generate summary for single-use file (mock LLM so test runs offline in CI)
@@ -185,7 +185,7 @@ def test_explicit_file_consumption():
         files={"file": ("manual_consume_doc.pdf", b"Sensitive data to consume", "application/pdf")},
         headers={"Authorization": USER_A_TOKEN}
     )
-    assert upload_res.status_code == 200
+    assert upload_res.status_code == 202
     file_id = upload_res.json()["id"]
 
     # Consume file explicitly

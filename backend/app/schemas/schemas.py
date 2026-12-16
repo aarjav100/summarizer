@@ -106,12 +106,14 @@ class SummaryRequest(BaseModel):
 class KnowledgeBaseStatusResponse(BaseModel):
     file_id: str
     status: str
+    file_status: Optional[str] = None
     version: int
     total_pages: int
     pages_processed: int
     last_completed_batch: int
     total_batches: int
     total_words: int
+    retry_count: int = 0
     error_message: Optional[str] = None
 
 class SummaryItemResponse(BaseModel):

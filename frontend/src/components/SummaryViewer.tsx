@@ -485,7 +485,7 @@ export const SummaryViewer: React.FC<SummaryViewerProps> = ({
 
       {/* Main Reading Area */}
       <div style={{ padding: '24px 28px', flex: 1, overflowY: 'auto' }}>
-        {kbStatus && (kbStatus.status === 'pending' || kbStatus.status === 'processing') && (
+        {kbStatus && (kbStatus.status === 'queued' || kbStatus.status === 'pending' || kbStatus.status === 'processing') && (
           <div
             style={{
               padding: '14px 16px',
@@ -499,7 +499,11 @@ export const SummaryViewer: React.FC<SummaryViewerProps> = ({
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', fontWeight: 600 }}>
               <span>
-                Building Knowledge Base: Processing {kbStatus.pages_processed}/{kbStatus.total_pages || '?'} pages
+                {kbStatus.status === 'queued'
+                  ? 'Queued for processing...'
+                  : kbStatus.total_pages > 0
+                    ? `Processing page ${kbStatus.pages_processed} of ${kbStatus.total_pages}`
+                    : 'Extracting document pages...'}
               </span>
               <span style={{ fontSize: '12px' }}>
                 Batch {kbStatus.last_completed_batch}/{kbStatus.total_batches || '?'}
@@ -535,7 +539,7 @@ export const SummaryViewer: React.FC<SummaryViewerProps> = ({
             }}
           >
             <span>
-              Knowledge Base paused at {kbStatus.pages_processed}/{kbStatus.total_pages} pages ({kbStatus.error_message || 'rate limit'}).
+              Processing failed at page {kbStatus.pages_processed} of {kbStatus.total_pages || '?'} ({kbStatus.error_message || 'error'}).
             </span>
             {onRetryKB && (
               <button
@@ -553,7 +557,7 @@ export const SummaryViewer: React.FC<SummaryViewerProps> = ({
                   flexShrink: 0,
                 }}
               >
-                Resume
+                Retry
               </button>
             )}
           </div>

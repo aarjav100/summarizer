@@ -17,7 +17,7 @@ export interface FileItem {
   file_size_bytes: number;
   storage_url?: string;
   source_url?: string;
-  status: 'pending' | 'processing' | 'completed' | 'failed';
+  status: 'queued' | 'pending' | 'processing' | 'completed' | 'failed';
   is_favorite: boolean;
   created_at: string;
 }
@@ -39,13 +39,15 @@ export interface SummaryItem {
 
 export interface KnowledgeBaseStatus {
   file_id: string;
-  status: 'pending' | 'processing' | 'completed' | 'failed';
+  status: 'queued' | 'pending' | 'processing' | 'completed' | 'failed';
+  file_status?: string;
   version: number;
   total_pages: number;
   pages_processed: number;
   last_completed_batch: number;
   total_batches: number;
   total_words: number;
+  retry_count?: number;
   error_message?: string | null;
 }
 
