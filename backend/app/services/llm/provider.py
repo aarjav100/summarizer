@@ -75,7 +75,8 @@ class LLMProviderService:
         max_tokens: int = 4096,
     ) -> tuple[str, int, int]:
         from openai import OpenAI
-        client = OpenAI(base_url="https://api.groq.com/openai/v1", api_key=settings.GROQ_API_KEY, timeout=45.0)
+        api_key = (settings.GROQ_API_KEY or "").strip().strip('"').strip("'")
+        client = OpenAI(base_url="https://api.groq.com/openai/v1", api_key=api_key, timeout=45.0)
         last_err: Optional[Exception] = None
         for groq_model in ("llama-3.3-70b-versatile", "llama-3.1-8b-instant"):
             try:
