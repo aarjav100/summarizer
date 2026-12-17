@@ -60,12 +60,12 @@ function parseBlocks(raw: string): Block[] {
 export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({ content, isDark = false }) => {
   const blocks = parseBlocks(content || '');
 
-  const headingColor = isDark ? '#F8FAFC' : '#0F172A';
-  const textColor = isDark ? '#CBD5E1' : '#334155';
-  const borderColor = isDark ? '#334155' : '#E2E8F0';
-  const tableHeaderBg = isDark ? '#1E293B' : '#F1F5F9';
-  const tableStripeBg = isDark ? 'rgba(30, 41, 59, 0.45)' : '#F8FAFC';
-  const codeBg = isDark ? '#0F172A' : '#F1F5F9';
+  const headingColor = isDark ? '#F8FAFC' : '#111827';
+  const textColor = isDark ? '#CBD5E1' : '#111827';
+  const borderColor = isDark ? '#334155' : '#D8DEE9';
+  const tableHeaderBg = isDark ? '#1E293B' : '#EDF2F7';
+  const tableStripeBg = isDark ? 'rgba(30, 41, 59, 0.45)' : '#F5F7FA';
+  const codeBg = isDark ? '#0F172A' : '#EDF2F7';
 
   return (
     <div style={{ color: textColor, fontFamily: "'Inter', sans-serif", fontSize: '15px', lineHeight: 1.7 }}>
@@ -170,8 +170,8 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({ content, isD
                   style={{
                     margin: '12px 0',
                     padding: '10px 16px',
-                    borderLeft: '3px solid #4F46E5',
-                    background: isDark ? 'rgba(79, 70, 229, 0.12)' : '#EEF2FF',
+                    borderLeft: '3px solid #146EF5',
+                    background: isDark ? 'rgba(20, 110, 245, 0.14)' : '#EAF2FF',
                     borderRadius: '0 8px 8px 0',
                   }}
                 >

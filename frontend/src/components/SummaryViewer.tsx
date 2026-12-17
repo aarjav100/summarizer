@@ -143,11 +143,11 @@ export const SummaryViewer: React.FC<SummaryViewerProps> = ({
   };
 
   const cardBg = isDark ? '#111827' : '#FFFFFF';
-  const borderColor = isDark ? '#1F2937' : '#E2E8F0';
-  const textPrimary = isDark ? '#F8FAFC' : '#0F172A';
-  const textMuted = isDark ? '#94A3B8' : '#64748B';
-  const subtleBg = isDark ? '#1E293B' : '#F8FAFC';
-  const accent = '#4F46E5';
+  const borderColor = isDark ? '#1F2937' : '#D8DEE9';
+  const textPrimary = isDark ? '#F8FAFC' : '#111827';
+  const textMuted = isDark ? '#94A3B8' : '#6B7280';
+  const subtleBg = isDark ? '#1E293B' : '#EDF2F7';
+  const accent = '#146EF5';
 
   const renderSkeleton = () => (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', padding: '8px 0' }}>
@@ -215,12 +215,12 @@ export const SummaryViewer: React.FC<SummaryViewerProps> = ({
                         padding: '10px 14px',
                         borderRadius: '8px',
                         border: `1px solid ${
-                          isCorrect ? '#10B981' : isWrong ? '#EF4444' : isSelected ? accent : borderColor
+                          isCorrect ? '#16A34A' : isWrong ? '#DC2626' : isSelected ? accent : borderColor
                         }`,
                         background: isCorrect
-                          ? isDark ? 'rgba(16, 185, 129, 0.15)' : '#ECFDF5'
+                          ? isDark ? 'rgba(22, 163, 74, 0.16)' : '#F0FDF4'
                           : isWrong
-                            ? isDark ? 'rgba(239, 68, 68, 0.15)' : '#FEF2F2'
+                            ? isDark ? 'rgba(220, 38, 38, 0.16)' : '#FEF2F2'
                             : cardBg,
                         color: textPrimary,
                         cursor: 'pointer',
@@ -236,7 +236,7 @@ export const SummaryViewer: React.FC<SummaryViewerProps> = ({
               </div>
               {state.revealed && q.explanation && (
                 <div style={{ marginTop: '10px', fontSize: '13px', color: textMuted }}>
-                  <strong style={{ color: '#10B981' }}>Answer {q.correctAnswer}:</strong> {q.explanation}
+                  <strong style={{ color: '#16A34A' }}>Answer {q.correctAnswer}:</strong> {q.explanation}
                 </div>
               )}
             </div>
@@ -346,7 +346,7 @@ export const SummaryViewer: React.FC<SummaryViewerProps> = ({
                       padding: '8px 12px',
                       borderRadius: '6px',
                       border: 'none',
-                      background: activeTabId === fmt.id ? (isDark ? '#1E293B' : '#EEF2FF') : 'transparent',
+                      background: activeTabId === fmt.id ? (isDark ? '#1E293B' : '#EAF2FF') : 'transparent',
                       color: activeTabId === fmt.id ? accent : textPrimary,
                       fontWeight: activeTabId === fmt.id ? 600 : 400,
                       fontSize: '13px',
@@ -383,7 +383,7 @@ export const SummaryViewer: React.FC<SummaryViewerProps> = ({
               opacity: activeSummary ? 1 : 0.5,
             }}
           >
-            {copied ? <Check size={14} color="#10B981" /> : <Copy size={14} />}
+            {copied ? <Check size={14} color="#16A34A" /> : <Copy size={14} />}
             <span>{copied ? 'Copied' : 'Copy'}</span>
           </button>
 
@@ -466,12 +466,12 @@ export const SummaryViewer: React.FC<SummaryViewerProps> = ({
                 fontWeight: 500,
                 background:
                   coverage.remaining_words > 0 || coverage.remaining_pages > 0
-                    ? isDark ? 'rgba(245, 158, 11, 0.18)' : '#FEF3C7'
-                    : isDark ? 'rgba(16, 185, 129, 0.18)' : '#ECFDF5',
+                    ? isDark ? 'rgba(234, 179, 8, 0.16)' : '#FEFCE8'
+                    : isDark ? 'rgba(22, 163, 74, 0.16)' : '#F0FDF4',
                 color:
                   coverage.remaining_words > 0 || coverage.remaining_pages > 0
-                    ? isDark ? '#FCD34D' : '#92400E'
-                    : isDark ? '#6EE7B7' : '#065F46',
+                    ? isDark ? '#FDE047' : '#854D0E'
+                    : isDark ? '#86EFAC' : '#16A34A',
               }}
             >
               {coverage.remaining_words > 0 || coverage.remaining_pages > 0
@@ -490,9 +490,9 @@ export const SummaryViewer: React.FC<SummaryViewerProps> = ({
             style={{
               padding: '14px 16px',
               borderRadius: '10px',
-              background: isDark ? 'rgba(79, 70, 229, 0.16)' : '#EEF2FF',
-              border: `1px solid ${isDark ? 'rgba(99, 102, 241, 0.35)' : '#C7D2FE'}`,
-              color: isDark ? '#C7D2FE' : '#312E81',
+              background: isDark ? 'rgba(20, 110, 245, 0.16)' : '#EAF2FF',
+              border: `1px solid ${isDark ? 'rgba(20, 110, 245, 0.35)' : '#BFDBFE'}`,
+              color: isDark ? '#93C5FD' : '#146EF5',
               fontSize: '13.5px',
               marginBottom: '18px',
             }}
@@ -531,9 +531,9 @@ export const SummaryViewer: React.FC<SummaryViewerProps> = ({
               gap: '12px',
               padding: '12px 16px',
               borderRadius: '10px',
-              background: isDark ? 'rgba(245, 158, 11, 0.14)' : '#FFFBEB',
-              border: `1px solid ${isDark ? 'rgba(245, 158, 11, 0.35)' : '#FDE68A'}`,
-              color: isDark ? '#FCD34D' : '#92400E',
+              background: isDark ? 'rgba(234, 179, 8, 0.14)' : '#FEFCE8',
+              border: `1px solid ${isDark ? 'rgba(234, 179, 8, 0.35)' : '#FDE047'}`,
+              color: isDark ? '#FDE047' : '#854D0E',
               fontSize: '13px',
               marginBottom: '18px',
             }}
@@ -549,8 +549,8 @@ export const SummaryViewer: React.FC<SummaryViewerProps> = ({
                   padding: '6px 12px',
                   borderRadius: '6px',
                   border: 'none',
-                  background: '#D97706',
-                  color: '#FFFFFF',
+                  background: '#EAB308',
+                  color: '#111827',
                   fontSize: '12px',
                   fontWeight: 600,
                   cursor: 'pointer',

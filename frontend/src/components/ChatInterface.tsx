@@ -33,11 +33,11 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
   const [isFullContext, setIsFullContext] = useState(false);
 
   const cardBg = isDark ? '#111827' : '#FFFFFF';
-  const subtleBg = isDark ? '#1E293B' : '#F8FAFC';
-  const borderColor = isDark ? '#1F2937' : '#E2E8F0';
-  const textPrimary = isDark ? '#F8FAFC' : '#0F172A';
-  const textMuted = isDark ? '#94A3B8' : '#64748B';
-  const accent = '#4F46E5';
+  const subtleBg = isDark ? '#1E293B' : '#EDF2F7';
+  const borderColor = isDark ? '#1F2937' : '#D8DEE9';
+  const textPrimary = isDark ? '#F8FAFC' : '#111827';
+  const textMuted = isDark ? '#94A3B8' : '#6B7280';
+  const accent = '#146EF5';
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -211,8 +211,8 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
                               gap: '4px',
                               padding: '2px 8px',
                               borderRadius: '999px',
-                              background: isDark ? 'rgba(79, 70, 229, 0.2)' : '#EEF2FF',
-                              color: isDark ? '#A5B4FC' : accent,
+                              background: isDark ? 'rgba(20, 110, 245, 0.18)' : '#EAF2FF',
+                              color: isDark ? '#93C5FD' : accent,
                               fontSize: '11px',
                               fontWeight: 500,
                             }}

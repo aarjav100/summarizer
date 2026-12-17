@@ -80,13 +80,13 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
     }
   }, [isDark, controlledIsDark]);
 
-  const pageBg = isDark ? '#0B1120' : '#F8FAFC';
+  const pageBg = isDark ? '#0B1120' : '#F5F7FA';
   const cardBg = isDark ? '#111827' : '#FFFFFF';
-  const subtleBg = isDark ? '#1E293B' : '#F1F5F9';
-  const borderColor = isDark ? '#1F2937' : '#E2E8F0';
-  const textPrimary = isDark ? '#F8FAFC' : '#0F172A';
-  const textMuted = isDark ? '#94A3B8' : '#64748B';
-  const accent = '#4F46E5';
+  const subtleBg = isDark ? '#1E293B' : '#EDF2F7';
+  const borderColor = isDark ? '#1F2937' : '#D8DEE9';
+  const textPrimary = isDark ? '#F8FAFC' : '#111827';
+  const textMuted = isDark ? '#94A3B8' : '#6B7280';
+  const accent = '#146EF5';
 
   const renderSidebarContent = () => (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', gap: '16px' }}>
@@ -142,8 +142,8 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
                   padding: '10px 12px',
                   borderRadius: '10px',
                   border: `1px solid ${active ? accent : 'transparent'}`,
-                  background: active ? (isDark ? 'rgba(79, 70, 229, 0.18)' : '#EEF2FF') : subtleBg,
-                  color: active ? (isDark ? '#C7D2FE' : accent) : textPrimary,
+                  background: active ? (isDark ? 'rgba(20, 110, 245, 0.16)' : '#EAF2FF') : subtleBg,
+                  color: active ? (isDark ? '#93C5FD' : accent) : textPrimary,
                   cursor: 'pointer',
                   display: 'flex',
                   alignItems: 'flex-start',
@@ -322,8 +322,8 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
               padding: '7px 12px',
               borderRadius: '8px',
               border: `1px solid ${isChatOpen ? accent : borderColor}`,
-              background: isChatOpen ? (isDark ? 'rgba(79, 70, 229, 0.2)' : '#EEF2FF') : subtleBg,
-              color: isChatOpen ? (isDark ? '#C7D2FE' : accent) : textPrimary,
+              background: isChatOpen ? (isDark ? 'rgba(20, 110, 245, 0.16)' : '#EAF2FF') : subtleBg,
+              color: isChatOpen ? (isDark ? '#93C5FD' : accent) : textPrimary,
               fontWeight: 500,
               fontSize: '13px',
               cursor: 'pointer',
